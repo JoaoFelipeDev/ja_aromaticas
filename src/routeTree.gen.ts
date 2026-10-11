@@ -10,33 +10,63 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as Modelo1RouteImport } from './routes/modelo1'
+import { Route as Modelo2RouteImport } from './routes/modelo2'
+import { Route as Modelo3RouteImport } from './routes/modelo3'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const Modelo1Route = Modelo1RouteImport.update({
+  id: '/modelo1',
+  path: '/modelo1',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Modelo2Route = Modelo2RouteImport.update({
+  id: '/modelo2',
+  path: '/modelo2',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const Modelo3Route = Modelo3RouteImport.update({
+  id: '/modelo3',
+  path: '/modelo3',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/modelo1': typeof Modelo1Route
+  '/modelo2': typeof Modelo2Route
+  '/modelo3': typeof Modelo3Route
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/modelo1': typeof Modelo1Route
+  '/modelo2': typeof Modelo2Route
+  '/modelo3': typeof Modelo3Route
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/modelo1': typeof Modelo1Route
+  '/modelo2': typeof Modelo2Route
+  '/modelo3': typeof Modelo3Route
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths: '/' | '/modelo1' | '/modelo2' | '/modelo3'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to: '/' | '/modelo1' | '/modelo2' | '/modelo3'
+  id: '__root__' | '/' | '/modelo1' | '/modelo2' | '/modelo3'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  Modelo1Route: typeof Modelo1Route
+  Modelo2Route: typeof Modelo2Route
+  Modelo3Route: typeof Modelo3Route
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +78,35 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/modelo1': {
+      id: '/modelo1'
+      path: '/modelo1'
+      fullPath: '/modelo1'
+      preLoaderRoute: typeof Modelo1RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modelo2': {
+      id: '/modelo2'
+      path: '/modelo2'
+      fullPath: '/modelo2'
+      preLoaderRoute: typeof Modelo2RouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/modelo3': {
+      id: '/modelo3'
+      path: '/modelo3'
+      fullPath: '/modelo3'
+      preLoaderRoute: typeof Modelo3RouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  Modelo1Route: Modelo1Route,
+  Modelo2Route: Modelo2Route,
+  Modelo3Route: Modelo3Route,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
