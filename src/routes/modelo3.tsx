@@ -1,0 +1,194 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useRef, useState } from "react";
+import { Search, User, ShoppingBag, ChevronLeft, ChevronRight, Quote } from "lucide-react";
+import { AnnouncementBar, BackButton, Footer, Icon, InstagramFeed, Logo, Newsletter, Reveal } from "@/components/shop/common";
+import { ProductCard } from "@/components/shop/ProductCard";
+import { useCart } from "@/components/shop/cart";
+import { benefits, categories, formatBRL, images, products, scents, testimonials } from "@/data/mock";
+
+export const Route = createFileRoute("/modelo3")({
+  head: () => ({
+    meta: [
+      { title: "JS Aromas — Modelo 3 · Boutique Dourada" },
+      { name: "description", content: "Velas de luxo contemporâneo: perfumaria, calor e presentes inesquecíveis." },
+      { property: "og:title", content: "JS Aromas — Boutique Dourada" },
+      { property: "og:description", content: "Velas de luxo contemporâneo: perfumaria, calor e presentes inesquecíveis." },
+    ],
+  }),
+  component: Modelo3,
+});
+
+const sparkles = Array.from({ length: 18 }, (_, i) => ({
+  left: `${(i * 53) % 100}%`, top: `${(i * 37) % 90}%`, delay: `${(i % 6) * 0.7}s`, size: 3 + (i % 3) * 2,
+}));
+
+function Header() {
+  const { setOpen, count } = useCart();
+  return (
+    <header className="sticky top-0 z-40 border-b border-gold/30 bg-background/90 backdrop-blur">
+      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-3 md:grid-cols-[auto_1fr_auto]">
+        <Logo className="h-14" />
+        <nav className="hidden justify-center gap-8 text-[0.68rem] uppercase tracking-[0.25em] md:flex">
+          {["Coleções", "Velas", "Difusores", "Presentes", "Assinatura", "Sobre"].map((l) => (
+            <a key={l} href="#" className="relative transition hover:text-gold-deep after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-gold after:transition-all hover:after:w-full">{l}</a>
+          ))}
+        </nav>
+        <div className="flex items-center gap-4 text-gold-deep">
+          <Search className="hidden h-4 w-4 sm:block" strokeWidth={1.3} />
+          <User className="hidden h-4 w-4 sm:block" strokeWidth={1.3} />
+          <button onClick={() => setOpen(true)} className="relative flex items-center gap-2 rounded-full border border-gold/50 px-3 py-1.5" aria-label="Sacola">
+            <ShoppingBag className="h-4 w-4" strokeWidth={1.3} /><span className="text-xs">{count}</span>
+          </button>
+        </div>
+      </div>
+    </header>
+  );
+}
+
+function Carousel() {
+  const ref = useRef<HTMLDivElement>(null);
+  const scroll = (d: number) => ref.current?.scrollBy({ left: d * ref.current.clientWidth * 0.8, behavior: "smooth" });
+  return (
+    <div className="relative">
+      <div className="mb-10 flex items-end justify-between">
+        <div><p className="eyebrow">Em destaque</p><h2 className="mt-3 text-4xl md:text-5xl">Objetos de desejo</h2></div>
+        <div className="flex gap-2">
+          {[[-1, ChevronLeft], [1, ChevronRight]].map(([d, I]) => {
+            const C = I as typeof ChevronLeft;
+            return <button key={d as number} onClick={() => scroll(d as number)} aria-label="Navegar" className="grid h-11 w-11 place-items-center rounded-full border border-gold text-gold-deep transition hover:bg-gold hover:text-ivory"><C className="h-4 w-4" /></button>;
+          })}
+        </div>
+      </div>
+      <div ref={ref} className="flex snap-x snap-mandatory gap-6 overflow-x-auto pb-4 [scrollbar-width:none]">
+        {products.map((p) => (
+          <div key={p.id} className="w-[75%] shrink-0 snap-start sm:w-[45%] lg:w-[23%]"><ProductCard product={p} variant="boutique" /></div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function Testimonials() {
+  const [i, setI] = useState(0);
+  const t = testimonials[i];
+  return (
+    <div className="mx-auto max-w-3xl text-center">
+      <Quote className="mx-auto h-10 w-10 fill-gold/30 text-gold" strokeWidth={1} />
+      <blockquote key={i} className="mt-6 font-serif text-3xl italic leading-snug animate-in fade-in duration-700 md:text-4xl">{t.text}</blockquote>
+      <p className="mt-6 eyebrow">{t.name} · {t.city}</p>
+      <div className="mt-8 flex items-center justify-center gap-6">
+        <button aria-label="Anterior" onClick={() => setI((i - 1 + testimonials.length) % testimonials.length)}><ChevronLeft className="h-5 w-5 text-gold-deep" /></button>
+        <div className="flex gap-2">{testimonials.map((_, k) => <span key={k} className={`h-1.5 rounded-full transition-all ${k === i ? "w-6 bg-gold" : "w-1.5 bg-gold/30"}`} />)}</div>
+        <button aria-label="Próximo" onClick={() => setI((i + 1) % testimonials.length)}><ChevronRight className="h-5 w-5 text-gold-deep" /></button>
+      </div>
+    </div>
+  );
+}
+
+function Modelo3() {
+  const { add } = useCart();
+  const signature = products[2];
+  return (
+    <div>
+      <AnnouncementBar className="bg-gradient-hero text-cafe border-b border-gold/30" />
+      <Header />
+
+      <section className="relative overflow-hidden bg-gradient-hero">
+        {sparkles.map((s, k) => (
+          <span key={k} className="absolute rounded-full bg-gold animate-sparkle" style={{ left: s.left, top: s.top, width: s.size, height: s.size, animationDelay: s.delay }} />
+        ))}
+        <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 md:grid-cols-2 md:py-24">
+          <Reveal className="text-center md:text-left">
+            <Logo className="mx-auto h-40 md:mx-0 md:h-52" />
+            <h1 className="mt-6 text-5xl leading-[1.05] md:text-6xl">A arte de perfumar momentos</h1>
+            <p className="mx-auto mt-4 max-w-md text-muted-foreground md:mx-0">Velas de perfumaria artesanal, envoltas em ouro e afeto.</p>
+            <div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
+              <a href="#" className="btn-gold rounded-md px-8 py-4">Explorar coleção</a>
+              <a href="#" className="btn-outline-gold rounded-md px-8 py-4">Presentes</a>
+            </div>
+          </Reveal>
+          <div className="relative mx-auto w-full max-w-sm">
+            <div className="absolute -inset-4 rounded-lg border border-gold/50" />
+            <img src={images.p5} alt="Vela assinatura JS Aromas" className="relative w-full rounded-md shadow-glow animate-float" />
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 py-20">
+        <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
+          {categories.map((c) => (
+            <a key={c.name} href="#" className="group relative block aspect-square overflow-hidden rounded-lg border border-gold/40">
+              <img src={c.image} alt={c.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
+              <div className="absolute inset-x-3 bottom-3 rounded-md bg-background/90 py-2 text-center eyebrow text-cafe">{c.name}</div>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 pb-20"><Carousel /></section>
+
+      <section className="bg-nude py-20">
+        <div className="mx-auto grid max-w-6xl items-center gap-12 px-6 md:grid-cols-2">
+          <Reveal className="relative p-4">
+            <div className="absolute inset-0 rounded-lg border border-gold" />
+            <img src={signature.image} alt={signature.name} className="relative aspect-[4/5] w-full rounded-md object-cover" />
+          </Reveal>
+          <Reveal delay={120}>
+            <p className="eyebrow">Coleção Assinatura</p>
+            <h2 className="mt-3 text-5xl md:text-6xl">{signature.name}</h2>
+            <div className="mt-5 h-px w-16 bg-gold" />
+            <p className="mt-5 text-muted-foreground">Nossa criação mais icônica. Saída de pimenta rosa, coração de couro macio e um fundo profundo de sândalo cremoso. 60 horas de queima em vidro fosco com tampa dourada.</p>
+            <div className="mt-6 font-serif text-4xl text-gold-deep">{formatBRL(signature.price)}</div>
+            <button onClick={() => add(signature)} className="btn-gold mt-8 rounded-md px-10 py-4">Adicionar à sacola</button>
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 py-20">
+        <div className="mb-10 text-center"><p className="eyebrow">Compre por aroma</p></div>
+        <div className="flex flex-wrap justify-center gap-3">
+          {scents.map((s) => (
+            <a key={s.name} href="#" className="flex items-center gap-3 rounded-full border border-gold/50 px-6 py-3 transition hover:border-gold hover:shadow-glow">
+              <Icon name={s.icon} className="h-5 w-5 text-gold-deep" /><span className="font-serif text-xl">{s.name}</span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      {/* Única faixa escura */}
+      <section className="bg-cafe py-20 text-ivory">
+        <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 md:grid-cols-[auto_1fr]">
+          <Logo className="mx-auto h-44 md:h-56" />
+          <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+            {benefits.map((b) => (
+              <div key={b.title} className="border-l border-gold/50 pl-5">
+                <Icon name={b.icon} className="h-7 w-7 text-gold" />
+                <h3 className="mt-3 text-2xl text-gold">{b.title}</h3>
+                <p className="mt-1 text-sm text-nude/80">{b.text}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-6 py-20">
+        <div className="grid items-center gap-10 rounded-lg border border-gold/40 bg-gradient-hero p-6 md:grid-cols-2 md:p-12">
+          <div>
+            <p className="eyebrow">Kits presente</p>
+            <h2 className="mt-3 text-4xl md:text-5xl">Presentes que ficam na memória</h2>
+            <p className="mt-4 text-muted-foreground">Caixas rígidas com acabamento dourado, cartão escrito à mão e embalagem perfumada.</p>
+            <button onClick={() => add(products[8])} className="btn-gold mt-8 rounded-md px-10 py-4">Escolher kit · {formatBRL(249)}</button>
+          </div>
+          <img src={images.p4} alt="Kit presente" loading="lazy" className="aspect-[4/3] w-full rounded-md object-cover" />
+        </div>
+      </section>
+
+      <section className="py-20"><Testimonials /></section>
+      <div className="gold-line mx-auto max-w-5xl" />
+      <section className="px-6 py-20"><Newsletter /></section>
+      <section className="mx-auto max-w-7xl px-6 pb-20"><InstagramFeed rounded="rounded-md" /></section>
+      <Footer className="border-t border-gold/40 bg-gradient-hero" />
+      <BackButton />
+    </div>
+  );
+}
