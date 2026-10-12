@@ -64,9 +64,9 @@ function Quiz() {
         <h2 className="mt-4 text-4xl md:text-5xl">Qual é o seu aroma ideal?</h2>
         {!done ? (
           <>
-            <p className="mt-3 text-sm text-muted-foreground">Pergunta {step + 1} de {steps.length} · {steps[step].q}</p>
+            <p className="mt-3 text-sm text-muted-foreground">Pergunta {step + 1} de {steps.length} · {steps[step]!.q}</p>
             <div className="mt-8 grid gap-3 sm:grid-cols-2">
-              {steps[step].a.map((a) => (
+              {steps[step]!.a.map((a) => (
                 <button key={a} onClick={() => setStep(step + 1)} className="rounded-full border border-gold/50 bg-background px-6 py-4 text-sm transition hover:border-gold hover:bg-gold hover:text-ivory">{a}</button>
               ))}
             </div>
@@ -159,7 +159,7 @@ function Modelo2() {
               <span className="font-serif text-4xl text-gold-deep">{formatBRL(249)}</span>
               <span className="text-muted-foreground line-through">{formatBRL(299)}</span>
             </div>
-            <button onClick={() => add(products[8])} className="btn-gold mt-8 rounded-full px-10 py-4">Montar meu kit</button>
+            <button onClick={() => add(products[8]!)} className="btn-gold mt-8 rounded-full px-10 py-4">Montar meu kit</button>
           </div>
         </div>
       </section>
