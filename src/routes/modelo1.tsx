@@ -149,8 +149,8 @@ function Modelo1() {
       <section className="bg-muted py-24">
         <div className="mx-auto max-w-3xl px-6 text-center">
           <p className="eyebrow">Depoimentos</p>
-          <blockquote className="mt-6 font-serif text-3xl italic leading-snug md:text-4xl">“{testimonials[0].text}”</blockquote>
-          <p className="mt-6 text-xs uppercase tracking-[0.25em] text-muted-foreground">{testimonials[0].name} — {testimonials[0].city}</p>
+          <blockquote className="mt-6 font-serif text-3xl italic leading-snug md:text-4xl">“{testimonials[0]!.text}”</blockquote>
+          <p className="mt-6 text-xs uppercase tracking-[0.25em] text-muted-foreground">{testimonials[0]!.name} — {testimonials[0]!.city}</p>
         </div>
       </section>
 

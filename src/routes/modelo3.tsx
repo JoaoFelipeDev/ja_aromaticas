@@ -70,7 +70,7 @@ function Carousel() {
 
 function Testimonials() {
   const [i, setI] = useState(0);
-  const t = testimonials[i];
+  const t = testimonials[i]!;
   return (
     <div className="mx-auto max-w-3xl text-center">
       <Quote className="mx-auto h-10 w-10 fill-gold/30 text-gold" strokeWidth={1} />
@@ -87,7 +87,7 @@ function Testimonials() {
 
 function Modelo3() {
   const { add } = useCart();
-  const signature = products[2];
+  const signature = products[2]!;
   return (
     <div>
       <AnnouncementBar className="bg-gradient-hero text-cafe border-b border-gold/30" />
@@ -177,7 +177,7 @@ function Modelo3() {
             <p className="eyebrow">Kits presente</p>
             <h2 className="mt-3 text-4xl md:text-5xl">Presentes que ficam na memória</h2>
             <p className="mt-4 text-muted-foreground">Caixas rígidas com acabamento dourado, cartão escrito à mão e embalagem perfumada.</p>
-            <button onClick={() => add(products[8])} className="btn-gold mt-8 rounded-md px-10 py-4">Escolher kit · {formatBRL(249)}</button>
+            <button onClick={() => add(products[8]!)} className="btn-gold mt-8 rounded-md px-10 py-4">Escolher kit · {formatBRL(249)}</button>
           </div>
           <img src={images.p4} alt="Kit presente" loading="lazy" className="aspect-[4/3] w-full rounded-md object-cover" />
         </div>

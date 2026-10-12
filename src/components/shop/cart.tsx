@@ -10,8 +10,8 @@ const CartContext = createContext<Ctx | null>(null);
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [items, setItems] = useState<Item[]>([
-    { product: products[0], qty: 1 },
-    { product: products[6], qty: 1 },
+    { product: products[0]!, qty: 1 },
+    { product: products[6]!, qty: 1 },
   ]);
   const [open, setOpen] = useState(false);
 
