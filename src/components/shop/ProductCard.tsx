@@ -54,6 +54,11 @@ export function ProductCard({ product, variant = "editorial" }: { product: Produ
         <div className="pt-4 text-center">
           <p className="eyebrow text-[0.6rem]">{product.note}</p>
           <h3 className="mt-2 text-2xl leading-tight">{product.name}</h3>
+          <div className="mt-2 flex justify-center gap-0.5 text-gold" aria-label={`${product.rating} de 5 estrelas`}>
+            {Array.from({ length: 5 }).map((_, i) => (
+              <Star key={i} className={`h-3.5 w-3.5 ${i < product.rating ? "fill-gold" : "text-gold/35"}`} strokeWidth={1.2} />
+            ))}
+          </div>
           <div className="mx-auto my-3 h-px w-10 bg-gold" />
           <div className="flex items-center justify-between px-1">
             <span className="text-gold-deep">{formatBRL(product.price)}</span>

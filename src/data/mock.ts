@@ -21,18 +21,6 @@ export type Product = {
   hoverImage: string;
 };
 
-export const products: Product[] = [
-  { id: "ambar", name: "Vela Âmbar & Baunilha", note: "Âmbar quente, baunilha, fava tonka", price: 129, badge: "Mais vendido", rating: 5, image: hero1, hoverImage: p1 },
-  { id: "algodao", name: "Vela Flor de Algodão", note: "Algodão, almíscar branco, íris", price: 119, badge: "Novo", rating: 5, image: p2, hoverImage: life1 },
-  { id: "sandalo", name: "Vela Sândalo Noir", note: "Sândalo, couro, pimenta rosa", price: 149, rating: 4, image: p5, hoverImage: hero1 },
-  { id: "fig", name: "Vela Fig & Cedro", note: "Figo verde, cedro, folhas", price: 139, rating: 5, image: p1, hoverImage: life2 },
-  { id: "lavanda", name: "Vela Lavanda do Campo", note: "Lavanda, alecrim, camomila", price: 109, rating: 5, image: life1, hoverImage: p2 },
-  { id: "citrus", name: "Vela Citrus Verbena", note: "Verbena, limão siciliano, bergamota", price: 99, badge: "Novo", rating: 4, image: p5, hoverImage: life1 },
-  { id: "lotus", name: "Difusor de Ambiente Lótus", note: "Flor de lótus, chá branco", price: 159, rating: 5, image: p3, hoverImage: p5 },
-  { id: "linho", name: "Home Spray Linho Fresco", note: "Linho limpo, algodão, brisa", price: 79, rating: 4, image: p3, hoverImage: life2 },
-  { id: "kit", name: "Kit Presente Essencial", note: "3 mini velas + caixa presente", price: 249, oldPrice: 299, badge: "Mais vendido", rating: 5, image: p4, hoverImage: p2 },
-];
-
 export const scents = [
   { name: "Florais", desc: "Delicados e românticos", icon: "Flower2" },
   { name: "Amadeirados", desc: "Profundos e acolhedores", icon: "Trees" },

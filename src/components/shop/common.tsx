@@ -2,11 +2,11 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import * as Icons from "lucide-react";
 import { ArrowLeft, Instagram, Facebook, Youtube } from "lucide-react";
-import logo from "@/assets/logo.png.asset.json";
+import logo from "@/assets/logo.png";
 import { instagram } from "@/data/mock";
 
 export function Logo({ className = "h-14" }: { className?: string }) {
-  return <img src={logo.url} alt="JS Aromas" className={`${className} w-auto object-contain`} />;
+  return <img src={logo} alt="JS Aromas" className={`${className} w-auto object-contain`} />;
 }
 
 export function Icon({ name, className }: { name: string; className?: string }) {
@@ -43,7 +43,7 @@ export function BackButton() {
       to="/"
       className="fixed bottom-4 left-4 z-50 flex items-center gap-2 rounded-full border border-gold/50 bg-background/90 px-4 py-2 text-[0.65rem] uppercase tracking-[0.2em] text-cafe shadow-soft backdrop-blur transition hover:border-gold hover:text-gold-deep"
     >
-      <ArrowLeft className="h-3 w-3" /> Voltar aos modelos
+      <ArrowLeft className="h-3 w-3" /> Voltar à loja
     </Link>
   );
 }

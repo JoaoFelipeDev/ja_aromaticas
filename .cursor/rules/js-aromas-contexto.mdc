@@ -1,0 +1,46 @@
+---
+description: Contexto do protótipo JS Aromas até o cliente escolher um dos três modelos de loja
+alwaysApply: true
+---
+
+# JS Aromas — contexto do protótipo
+
+Loja de velas aromáticas artesanais. A vitrine oficial é a **Boutique Dourada** (antigo modelo 3), em `/`. Os modelos 1 e 2 ficam só nas rotas antigas, fora da home.
+
+## Estado
+
+- Marca: **JS Aromas**. Tom: ritual, afeto, cera vegetal, pavio de algodão, presente.
+- Paleta: ivory `#FAF7F2`, nude, rose, gold `#C9A24D`, gold-deep, café `#3B2F2A`. Fontes: Cormorant Garamond (títulos) e Jost (corpo). Tokens e utilitários (`eyebrow`, `btn-gold`, `btn-outline-gold`, `gold-line`, `reveal`) em `src/styles.css`.
+- Fase: a home publicada é a boutique dourada, com logo no tom da tampa, estrelas e avaliações. Cadastro, sacola e pedido sem pagamento. Links de menu, categorias e rodapé são `#`. Newsletter só previne submit.
+- Pedido do cliente (12/10/2026): logo um pouco mais dourada, no tom da tampa da vela (amarelo-ouro, menos bronze). Avaliações do modelo 2 entraram no modelo 3, com estrelas nos cards e na coleção assinatura. Logo usada no site: `src/assets/logo.png`. Favicon: `public/favicon.png`.
+- Supabase: projeto `yrwprbspumdhmuxkooaa` (`https://yrwprbspumdhmuxkooaa.supabase.co`). Catálogo em `products`, fotos no bucket público `produtos`, sacola em `cart_items`, pedidos em `orders`. Chave publicável só em `.env.local`. Não commitar `service_role`.
+
+## Rotas
+
+| URL | Papel |
+| --- | --- |
+| `/` | Loja: boutique dourada (ouro, sparkles, carrossel, coleção assinatura Sândalo Noir, faixa escura única) |
+| `/modelo1` | Arquivo: editorial, silencioso, luxo discreto, cantos retos, mega menu no hover |
+| `/modelo2` | Arquivo: acolhedor, cantos redondos, busca, quiz de aroma, kit 3 aromas com 15% off |
+| `/modelo3` | Redireciona para `/` |
+| `/entrar`, `/cadastrar` | Conta |
+| `/conta` | Dados e pedidos |
+| `/checkout` | Endereço e confirmação, sem cobrança |
+| `/pedido/$id` | Pedido registrado, status aguardando pagamento |
+
+## Onde mexer
+
+- Catálogo de produtos: tabela `products` no Supabase. Aromas, benefícios, depoimentos e `formatBRL`: `src/data/mock.ts`. Preços em reais (R$ 79–249). Frete grátis acima de R$ 299.
+- Cards: `ProductCard` com `variant` `editorial` (padrão, modelo 1), `cozy` (modelo 2), `boutique` (modelo 3).
+- Sacola: `CartProvider` em `__root.tsx`. Convidado fica no `localStorage`; logado, em `cart_items`. A sacola nasce vazia. `add` abre o sheet. Finalizar compra vai para `/checkout` ou `/entrar`.
+- Chrome comum (logo, anúncio, newsletter, Instagram `@jsaromas`, rodapé): `src/components/shop/common.tsx`.
+- Rotas são file-based em `src/routes/`. Não criar `src/pages/`. Não editar `routeTree.gen.ts` à mão.
+- Logo: `src/assets/logo.png` (dourado no tom da tampa). Fotos de vitrine: `p1`–`p5`, `hero-1`, `life-1`, `life-2`. Fotos do catálogo: bucket `produtos`.
+
+## Stack
+
+TanStack Start + React Router file-based, React 19, Tailwind 4, Vite, shadcn/Radix. `npm run dev` / `npm test` (Vitest). UI em português.
+
+## Vitrine
+
+A home é a boutique. Ajustes visuais da loja vão em `src/routes/index.tsx`. Os modelos 1 e 2 não entram na navegação pública.

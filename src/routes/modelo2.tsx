@@ -1,12 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Search, User, ShoppingBag, Heart, Star, Sparkles } from "lucide-react";
+import { Search, ShoppingBag, Heart, Star, Sparkles, User } from "lucide-react";
 import { AnnouncementBar, BackButton, Footer, Icon, InstagramFeed, Logo, Newsletter, Reveal } from "@/components/shop/common";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { useCart } from "@/components/shop/cart";
-import { benefits, formatBRL, images, products, scents, testimonials } from "@/data/mock";
+import { useAuth } from "@/components/shop/auth";
+import { benefits, formatBRL, images, scents, testimonials } from "@/data/mock";
+import { fetchProducts } from "@/lib/catalog";
 
 export const Route = createFileRoute("/modelo2")({
+  loader: () => fetchProducts().then((products) => ({ products })),
   head: () => ({
     meta: [
       { title: "JS Aromas — Modelo 2 · Acolhedor por Aromas" },
@@ -22,6 +25,7 @@ const scentTones = ["bg-nude", "bg-rose/60", "bg-gold/25", "bg-rose/40", "bg-mut
 
 function Header() {
   const { setOpen, count } = useCart();
+  const { user } = useAuth();
   return (
     <header className="sticky top-0 z-40 bg-background/95 backdrop-blur">
       <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-3 md:grid-cols-[auto_1fr_auto]">
@@ -34,7 +38,9 @@ function Header() {
         </div>
         <div className="flex items-center gap-4">
           <Heart className="hidden h-5 w-5 sm:block" strokeWidth={1.3} />
-          <User className="hidden h-5 w-5 sm:block" strokeWidth={1.3} />
+          <Link to={user ? "/conta" : "/entrar"} aria-label={user ? "Minha conta" : "Entrar"}>
+            <User className="h-5 w-5" strokeWidth={1.3} />
+          </Link>
           <button onClick={() => setOpen(true)} className="relative" aria-label="Sacola">
             <ShoppingBag className="h-5 w-5" strokeWidth={1.3} />
             <span className="absolute -right-2 -top-2 grid h-4 w-4 place-items-center rounded-full bg-gold text-[0.6rem] text-ivory">{count}</span>
@@ -85,6 +91,8 @@ function Quiz() {
 
 function Modelo2() {
   const { add } = useCart();
+  const { products } = Route.useLoaderData();
+  const kit = products.find((product) => product.id === "kit");
   return (
     <div>
       <AnnouncementBar className="bg-rose text-cafe" />
@@ -159,7 +167,7 @@ function Modelo2() {
               <span className="font-serif text-4xl text-gold-deep">{formatBRL(249)}</span>
               <span className="text-muted-foreground line-through">{formatBRL(299)}</span>
             </div>
-            <button onClick={() => add(products[8]!)} className="btn-gold mt-8 rounded-full px-10 py-4">Montar meu kit</button>
+            <button onClick={() => kit && add(kit)} disabled={!kit} className="btn-gold mt-8 rounded-full px-10 py-4">Montar meu kit</button>
           </div>
         </div>
       </section>

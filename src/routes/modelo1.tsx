@@ -1,12 +1,15 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useState } from "react";
-import { Search, User, ShoppingBag, Menu } from "lucide-react";
+import { Search, ShoppingBag, Menu, User } from "lucide-react";
 import { AnnouncementBar, BackButton, Footer, Icon, InstagramFeed, Logo, Newsletter, Reveal } from "@/components/shop/common";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { useCart } from "@/components/shop/cart";
-import { benefits, categories, images, products, scents, testimonials } from "@/data/mock";
+import { useAuth } from "@/components/shop/auth";
+import { benefits, categories, images, scents, testimonials } from "@/data/mock";
+import { fetchProducts } from "@/lib/catalog";
 
 export const Route = createFileRoute("/modelo1")({
+  loader: () => fetchProducts().then((products) => ({ products })),
   head: () => ({
     meta: [
       { title: "JS Aromas — Modelo 1 · Editorial Minimalista" },
@@ -20,6 +23,7 @@ export const Route = createFileRoute("/modelo1")({
 
 function Header() {
   const { setOpen, count } = useCart();
+  const { user } = useAuth();
   const [mega, setMega] = useState(false);
   const left = ["Velas", "Difusores", "Home Spray"];
   const right = ["Kits", "Aromas", "Sobre"];
@@ -37,7 +41,9 @@ function Header() {
           </nav>
           <div className="flex gap-4">
             <Search className="hidden h-4 w-4 sm:block" strokeWidth={1.2} />
-            <User className="hidden h-4 w-4 sm:block" strokeWidth={1.2} />
+            <Link to={user ? "/conta" : "/entrar"} aria-label={user ? "Minha conta" : "Entrar"}>
+              <User className="h-4 w-4" strokeWidth={1.2} />
+            </Link>
             <button onClick={() => setOpen(true)} className="relative" aria-label="Sacola">
               <ShoppingBag className="h-4 w-4" strokeWidth={1.2} />
               <span className="absolute -right-2 -top-2 text-[0.6rem] text-gold-deep">{count}</span>
@@ -77,6 +83,7 @@ function Story({ img, eyebrow, title, text, reverse }: { img: string; eyebrow: s
 }
 
 function Modelo1() {
+  const { products } = Route.useLoaderData();
   return (
     <div>
       <AnnouncementBar className="bg-background text-cafe border-b border-gold/30" />
