@@ -1,5 +1,4 @@
 import { createServerFn } from "@tanstack/react-start";
-import { requireAdmin } from "@/lib/admin/auth";
 import { calculateInventorySummary, calculateRecipeCost } from "@/lib/admin/finance";
 import { getPeriodBounds, isInBounds, type PeriodFilter } from "@/lib/admin/period";
 import type {
@@ -23,6 +22,11 @@ const productSelect =
 
 const orderSelect =
   "id,status,subtotal,shipping_cost,total,discount,coupon_code,freight_free,customer_name,email,cpf,phone,address_line,address_number,complement,neighborhood,city,state,zip,created_at,payment_method,tracking_code,payment_url,order_items(id,name,unit_price,unit_cost,qty)";
+
+async function requireAdmin() {
+  const { requireAdmin: check } = await import("./auth.server");
+  return check();
+}
 
 export const loadAdminProducts = createServerFn({ method: "GET" }).handler(async () => {
   const { supabase } = await requireAdmin();
