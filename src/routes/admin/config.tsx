@@ -39,6 +39,8 @@ function Config() {
           <Field label="Handle"><input className={fieldClass} value={company.instagramHandle} onChange={(event) => setCompany({ ...company, instagramHandle: event.target.value })} /></Field>
           <Field label="CNPJ"><input className={fieldClass} value={company.cnpj} onChange={(event) => setCompany({ ...company, cnpj: event.target.value })} /></Field>
           <Field label="Endereço"><input className={fieldClass} value={company.address} onChange={(event) => setCompany({ ...company, address: event.target.value })} /></Field>
+          <Field label="CEP de origem"><input className={fieldClass} value={company.originCep ?? ""} onChange={(event) => setCompany({ ...company, originCep: event.target.value })} /></Field>
+          <Field label="Cidade de origem"><input className={fieldClass} value={company.originCity ?? ""} onChange={(event) => setCompany({ ...company, originCity: event.target.value })} /></Field>
         </section>
         <section className="grid gap-4 md:grid-cols-2">
           <Field label="Barra de anúncio"><input className={fieldClass} value={announcement} onChange={(event) => setAnnouncement(event.target.value)} /></Field>

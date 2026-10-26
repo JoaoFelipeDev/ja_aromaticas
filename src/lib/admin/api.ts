@@ -21,7 +21,7 @@ const productSelect =
   "id,name,note,price,old_price,badge,rating,image_path,hover_image_path,stock,min_stock,production_cost,category,scent,description,burn_hours,sort_order,active";
 
 const orderSelect =
-  "id,status,subtotal,shipping_cost,total,discount,coupon_code,freight_free,customer_name,email,cpf,phone,address_line,address_number,complement,neighborhood,city,state,zip,created_at,payment_method,tracking_code,payment_url,order_items(id,name,unit_price,unit_cost,qty)";
+  "id,status,subtotal,shipping_cost,shipping_carrier,total,discount,coupon_code,freight_free,customer_name,email,cpf,phone,address_line,address_number,complement,neighborhood,city,state,zip,created_at,payment_method,tracking_code,payment_url,order_items(id,name,unit_price,unit_cost,qty)";
 
 async function requireAdmin() {
   const { requireAdmin: check } = await import("./auth.server");

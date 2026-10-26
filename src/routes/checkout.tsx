@@ -9,7 +9,7 @@ import { fetchCep } from "@/lib/cep";
 import { previewCoupon } from "@/lib/coupon-server";
 import { checkoutTotal, type CouponQuote } from "@/lib/coupon";
 import { placeOrder } from "@/lib/orders";
-import { BRAZIL_STATES, shippingFor } from "@/lib/shipping";
+import { BRAZIL_STATES, ORIGIN, SHIPPING_CARRIERS, shippingForCarrier, type CarrierId } from "@/lib/shipping";
 import { useSite } from "@/components/shop/site";
 
 export const Route = createFileRoute("/checkout")({
@@ -37,10 +37,15 @@ function Checkout() {
   const [pending, setPending] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [coupon, setCoupon] = useState<CouponQuote | null>(null);
-  const { freeShippingFrom } = useSite();
+  const [carrier, setCarrier] = useState<CarrierId>("pac");
+  const { freeShippingFrom, company } = useSite();
 
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
-  const quote = useMemo(() => (state.length === 2 ? shippingFor(state, subtotal, freeShippingFrom) : null), [state, subtotal, freeShippingFrom]);
+  const quotes = useMemo(
+    () => (state.length === 2 ? SHIPPING_CARRIERS.map((item) => shippingForCarrier(item.id, state, subtotal, freeShippingFrom)) : []),
+    [state, subtotal, freeShippingFrom],
+  );
+  const quote = quotes.find((item) => item.id === carrier) ?? null;
   const shipping = coupon?.freeShip ? 0 : (quote?.cost ?? 0);
   const total = checkoutTotal(subtotal, shipping, coupon?.discount ?? 0);
   const accountEmail = user?.email ?? "";
@@ -98,6 +103,7 @@ function Checkout() {
                 state,
                 zip,
                 items: items.map((item) => ({ product_id: item.product.id, qty: item.qty })),
+                shipping_carrier: carrier,
                 ...(couponCode.trim() ? { coupon: couponCode } : {}),
               },
             }).then((result) => {
@@ -137,7 +143,7 @@ function Checkout() {
             <span>{formatBRL(subtotal)}</span>
           </div>
           <div className="flex justify-between text-sm">
-            <span>Frete</span>
+            <span>Frete{quote ? ` · ${quote.name}` : ""}</span>
             <span>{quote ? (shipping === 0 ? "Grátis" : formatBRL(shipping)) : "Informe o CEP"}</span>
           </div>
           {coupon && coupon.discount > 0 && (
@@ -238,6 +244,29 @@ function Checkout() {
               </select>
             </Field>
           </div>
+          {quotes.length > 0 && (
+            <fieldset className="space-y-3">
+              <legend className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">Transportadora</legend>
+              <p className="text-xs text-muted-foreground">
+                Sai de {company.originCity || ORIGIN.city}/{ORIGIN.state} · CEP {formatCep(company.originCep || ORIGIN.cep)}
+              </p>
+              {quotes.map((option) => {
+                const price = coupon?.freeShip ? 0 : option.cost;
+                return (
+                  <label key={option.id} className={`flex cursor-pointer items-start justify-between gap-4 rounded-md border px-4 py-3 ${carrier === option.id ? "border-gold bg-gold/10" : "border-gold/20"}`}>
+                    <span className="flex items-start gap-3">
+                      <input type="radio" name="carrier" className="mt-1" checked={carrier === option.id} onChange={() => setCarrier(option.id)} />
+                      <span>
+                        <span className="block text-sm">{option.name}</span>
+                        <span className="block text-xs text-muted-foreground">{SHIPPING_CARRIERS.find((item) => item.id === option.id)?.hint} · {option.daysMin} a {option.daysMax} dias úteis</span>
+                      </span>
+                    </span>
+                    <span className="text-sm text-gold-deep">{price === 0 ? "Grátis" : formatBRL(price)}</span>
+                  </label>
+                );
+              })}
+            </fieldset>
+          )}
           {error && <p className="text-sm text-destructive">{error}</p>}
           <button className="btn-gold w-full py-4 disabled:opacity-50" disabled={pending}>
             {pending ? "Registrando…" : "Ir para o pagamento"}

@@ -87,6 +87,8 @@ async function loadSettings() {
     instagramHandle: asString(companyRaw["instagramHandle"], fallbackCompany.instagramHandle),
     address: asString(companyRaw["address"], fallbackCompany.address),
     cnpj: asString(companyRaw["cnpj"], fallbackCompany.cnpj),
+    originCep: asString(companyRaw["originCep"], fallbackCompany.originCep),
+    originCity: asString(companyRaw["originCity"], fallbackCompany.originCity),
   };
 
   const benefits = Array.isArray(benefitsRaw)

@@ -31,6 +31,7 @@ export type OrderRow = {
   status: string;
   subtotal: number;
   shipping_cost: number;
+  shipping_carrier: string | null;
   total: number;
   freight_free: boolean;
   customer_name: string;
@@ -86,7 +87,7 @@ const productColumns =
   "id,name,note,price,old_price,badge,rating,image_path,hover_image_path,stock,category,scent,description,burn_hours";
 
 const orderColumns =
-  "id, status, subtotal, shipping_cost, total, freight_free, customer_name, email, phone, address_line, address_number, complement, neighborhood, city, state, zip, created_at, payment_url, payment_method, pix_qr, pix_copy, tracking_code";
+  "id, status, subtotal, shipping_cost, shipping_carrier, total, freight_free, customer_name, email, phone, address_line, address_number, complement, neighborhood, city, state, zip, created_at, payment_url, payment_method, pix_qr, pix_copy, tracking_code";
 
 async function loadProducts() {
   const { createServerSupabase } = await import("@/lib/supabase/server");

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatCep, formatCpf, isValidCpf, isValidEmail } from "@/lib/brazil";
 import { matchesProduct } from "@/lib/search";
 import type { Product } from "@/data/mock";
-import { FREE_SHIPPING_FROM, orderTotal, shippingFor } from "@/lib/shipping";
+import { FREE_SHIPPING_FROM, orderTotal, shippingFor, shippingForCarrier } from "@/lib/shipping";
 import { paymentToOrderStatus, verifyMercadoPagoSignature } from "@/lib/mercadopago";
 
 describe("frete", () => {
@@ -22,6 +22,18 @@ describe("frete", () => {
 
   it("usa a tarifa padrão para UF desconhecida", () => {
     expect(shippingFor("XX", 100).cost).toBe(39);
+  });
+
+  it("cotiza PAC, SEDEX, Jadlog e Buslog a partir de São Marcos", () => {
+    const pac = shippingForCarrier("pac", "RS", 129);
+    const sedex = shippingForCarrier("sedex", "RS", 129);
+    const jadlog = shippingForCarrier("jadlog", "RS", 129);
+    expect(pac.name).toBe("Correios PAC");
+    expect(pac.cost).toBe(24);
+    expect(sedex.cost).toBeGreaterThan(pac.cost);
+    expect(sedex.daysMax).toBeLessThan(pac.daysMax);
+    expect(jadlog.cost).toBeLessThanOrEqual(pac.cost);
+    expect(shippingForCarrier("pac", "RS", FREE_SHIPPING_FROM).free).toBe(true);
   });
 });
 

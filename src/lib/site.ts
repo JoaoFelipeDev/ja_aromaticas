@@ -6,8 +6,10 @@ export const company = {
   whatsappDisplay: "(11) 99999-9999",
   instagram: "https://instagram.com/jsaromas",
   instagramHandle: "@jsaromas",
-  address: "Brasil",
+  address: "São Marcos, RS",
   cnpj: "Informado na nota fiscal",
+  originCep: "95190000",
+  originCity: "São Marcos",
 };
 
 export const orderStatusLabel: Record<string, string> = {

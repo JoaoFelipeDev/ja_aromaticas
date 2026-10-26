@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { digitsOnly, isValidCpf, isValidEmail } from "@/lib/brazil";
 import { createCheckoutPreference, paymentToOrderStatus, type MpPayment } from "@/lib/mercadopago";
 import { sendOrderReceived, sendOrderShipped, sendPaymentConfirmed } from "@/lib/email";
+import { isCarrierId, shippingForCarrier, type CarrierId } from "@/lib/shipping";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 type PlaceInput = {
@@ -18,6 +19,7 @@ type PlaceInput = {
   zip: string;
   items: { product_id: string; qty: number }[];
   coupon?: string;
+  shipping_carrier?: CarrierId;
 };
 
 function requireCheckout(data: PlaceInput) {
@@ -75,6 +77,24 @@ export const placeOrder = createServerFn({ method: "POST" })
     }
 
     const reader = admin ?? supabase;
+    const { data: created } = await reader
+      .from("orders")
+      .select("id, customer_name, email, subtotal, shipping_cost, total, discount, freight_free, status, access_token, order_items(name, qty, unit_price)")
+      .eq("id", orderId)
+      .single();
+
+    const carrierId = payload.shipping_carrier && isCarrierId(payload.shipping_carrier) ? payload.shipping_carrier : "pac";
+    const quote = shippingForCarrier(carrierId, payload.state, Number(created?.subtotal ?? 0), Number.POSITIVE_INFINITY);
+    const shippingCost = created?.freight_free ? 0 : quote.cost;
+    const total = Math.max(0, Number(created?.subtotal ?? 0) - Number(created?.discount ?? 0) + shippingCost);
+    if (admin) {
+      await admin.from("orders").update({
+        shipping_carrier: quote.name,
+        shipping_cost: shippingCost,
+        total,
+      }).eq("id", orderId);
+    }
+
     const { data: order } = await reader
       .from("orders")
       .select("id, customer_name, email, subtotal, shipping_cost, total, discount, status, access_token, order_items(name, qty, unit_price)")

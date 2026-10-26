@@ -77,6 +77,7 @@ export type AdminOrder = {
   status: string;
   subtotal: number;
   shipping_cost: number;
+  shipping_carrier: string | null;
   total: number;
   discount: number;
   coupon_code: string | null;
@@ -138,4 +139,6 @@ export type CompanySettings = {
   instagramHandle: string;
   address: string;
   cnpj: string;
+  originCep: string;
+  originCity: string;
 };

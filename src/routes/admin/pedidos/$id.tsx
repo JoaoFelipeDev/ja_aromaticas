@@ -52,7 +52,7 @@ function PedidoAdmin() {
           </ul>
           <div className="mt-4 space-y-1 text-sm">
             <p>Subtotal {formatBRL(order.subtotal)}</p>
-            <p>Frete {formatBRL(order.shipping_cost)}</p>
+            <p>Frete {order.shipping_carrier ? `${order.shipping_carrier} · ` : ""}{formatBRL(order.shipping_cost)}</p>
             <p className="font-serif text-2xl">Total {formatBRL(order.total)}</p>
           </div>
         </section>

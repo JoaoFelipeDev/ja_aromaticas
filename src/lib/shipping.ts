@@ -1,5 +1,20 @@
 export const FREE_SHIPPING_FROM = 299;
 
+export const ORIGIN = { cep: "95190000", city: "São Marcos", state: "RS" } as const;
+
+export type CarrierId = "pac" | "sedex" | "jadlog" | "buslog";
+
+export const SHIPPING_CARRIERS: Array<{ id: CarrierId; name: string; hint: string }> = [
+  { id: "pac", name: "Correios PAC", hint: "Econômico. Postagem na agência." },
+  { id: "sedex", name: "Correios SEDEX", hint: "Mais rápido. Mesma agência dos Correios." },
+  { id: "jadlog", name: "Jadlog .Package", hint: "Postagem em Caxias do Sul ou ponto Pegaki." },
+  { id: "buslog", name: "Buslog", hint: "Rede de ônibus. Boa cobertura no Sul." },
+];
+
+export type CarrierQuote = ShippingQuote & { id: CarrierId; name: string };
+
+const SOUTH = new Set(["RS", "SC", "PR"]);
+
 export type ShippingQuote = {
   cost: number;
   free: boolean;
@@ -53,4 +68,40 @@ export function shippingFor(state: string, subtotal: number, freeFrom = FREE_SHI
 
 export function orderTotal(subtotal: number, shippingCost: number) {
   return subtotal + shippingCost;
+}
+
+export function isCarrierId(value: string): value is CarrierId {
+  return SHIPPING_CARRIERS.some((carrier) => carrier.id === value);
+}
+
+export function shippingForCarrier(
+  id: CarrierId,
+  state: string,
+  subtotal: number,
+  freeFrom = FREE_SHIPPING_FROM,
+): CarrierQuote {
+  const base = shippingFor(state, subtotal, freeFrom);
+  const carrier = SHIPPING_CARRIERS.find((item) => item.id === id) ?? SHIPPING_CARRIERS[0]!;
+  const uf = state.trim().toUpperCase();
+  let cost = base.cost;
+  let daysMin = base.daysMin;
+  let daysMax = base.daysMax;
+  if (!base.free) {
+    if (id === "sedex") cost = Math.max(base.cost + 10, Math.round(base.cost * 1.75));
+    if (id === "jadlog") cost = Math.max(12, Math.round(base.cost * 0.95));
+    if (id === "buslog") cost = Math.round(base.cost * (SOUTH.has(uf) ? 1.05 : 1.2));
+  }
+  if (id === "sedex") {
+    daysMin = Math.max(1, base.daysMin - 2);
+    daysMax = Math.max(daysMin + 1, base.daysMax - 3);
+  }
+  if (id === "jadlog") {
+    daysMax = base.daysMax + 1;
+  }
+  if (id === "buslog") {
+    const extra = SOUTH.has(uf) ? 1 : 3;
+    daysMin = base.daysMin + extra;
+    daysMax = base.daysMax + extra;
+  }
+  return { id, name: carrier.name, cost, free: base.free, daysMin, daysMax };
 }

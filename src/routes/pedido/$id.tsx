@@ -87,7 +87,7 @@ function Pedido() {
         ))}
       </ul>
       <div className="mt-4 flex justify-between text-sm">
-        <span>Frete</span>
+        <span>Frete{order.shipping_carrier ? ` · ${order.shipping_carrier}` : ""}</span>
         <span>{order.freight_free || order.shipping_cost === 0 ? "Grátis" : formatBRL(order.shipping_cost)}</span>
       </div>
       <div className="mt-6 flex justify-between font-serif text-3xl">
