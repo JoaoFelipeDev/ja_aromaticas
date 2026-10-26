@@ -1,0 +1,141 @@
+import type { Product } from "@/data/mock";
+
+export type AdminProduct = {
+  id: string;
+  name: string;
+  note: string;
+  price: number;
+  old_price: number | null;
+  badge: string | null;
+  rating: number;
+  image_path: string;
+  hover_image_path: string;
+  stock: number;
+  min_stock: number;
+  production_cost: number;
+  category: Product["category"];
+  scent: Product["scent"] | null;
+  description: string;
+  burn_hours: number | null;
+  sort_order: number;
+  active: boolean;
+};
+
+export type Supply = {
+  id: string;
+  name: string;
+  category: "cera" | "essencia" | "pavio" | "vidro" | "embalagem" | "outro";
+  unit_type: "UN" | "ML" | "G" | "KG";
+  purchase_price: number;
+  package_quantity: number;
+  unit_cost: number;
+  stock_quantity: number;
+  min_stock: number;
+};
+
+export type RecipeLine = {
+  id: string;
+  product_id: string;
+  supply_id: string;
+  quantity_used: number;
+};
+
+export type Purchase = {
+  id: string;
+  supply_id: string;
+  packages: number;
+  total_cost: number;
+  supplier: string | null;
+  note: string | null;
+  purchased_at: string;
+  supplies?: { name: string } | null;
+};
+
+export type Expense = {
+  id: string;
+  description: string;
+  category: "marketing" | "frete" | "taxas" | "equipamento" | "outros";
+  amount: number;
+  spent_at: string;
+};
+
+export type Coupon = {
+  id: string;
+  code: string;
+  kind: "percentual" | "valor_fixo" | "frete_gratis";
+  value: number;
+  min_subtotal: number;
+  starts_at: string | null;
+  ends_at: string | null;
+  max_uses: number | null;
+  uses: number;
+  active: boolean;
+};
+
+export type AdminOrder = {
+  id: string;
+  status: string;
+  subtotal: number;
+  shipping_cost: number;
+  total: number;
+  discount: number;
+  coupon_code: string | null;
+  freight_free: boolean;
+  customer_name: string;
+  email: string | null;
+  cpf: string | null;
+  phone: string;
+  address_line: string;
+  address_number: string | null;
+  complement: string | null;
+  neighborhood: string | null;
+  city: string;
+  state: string;
+  zip: string;
+  created_at: string;
+  payment_method: string | null;
+  tracking_code: string | null;
+  payment_url: string | null;
+  order_items: {
+    id: string;
+    name: string;
+    unit_price: number;
+    unit_cost: number;
+    qty: number;
+  }[];
+};
+
+export type SiteContent = {
+  id: string;
+  title: string;
+  description: string;
+  body: string[] | Record<string, string> | Array<Record<string, string>>;
+};
+
+export type Testimonial = {
+  id: string;
+  name: string;
+  city: string;
+  text: string;
+  active: boolean;
+  sort_order: number;
+};
+
+export type ShippingRate = {
+  state: string;
+  cost: number;
+  days_min: number;
+  days_max: number;
+};
+
+export type CompanySettings = {
+  name: string;
+  legalName: string;
+  email: string;
+  whatsapp: string;
+  whatsappDisplay: string;
+  instagram: string;
+  instagramHandle: string;
+  address: string;
+  cnpj: string;
+};

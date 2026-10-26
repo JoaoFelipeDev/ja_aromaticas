@@ -1,0 +1,152 @@
+import { siteUrl } from "@/lib/site";
+
+function mpToken() {
+  return typeof process === "undefined" ? undefined : process.env["MP_ACCESS_TOKEN"];
+}
+
+function mpSecret() {
+  return typeof process === "undefined" ? undefined : process.env["MP_WEBHOOK_SECRET"];
+}
+
+export function mercadoPagoConfigured() {
+  return Boolean(mpToken());
+}
+
+function timingSafeEqual(a: string, b: string) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i += 1) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+export async function verifyMercadoPagoSignature(input: {
+  xSignature: string | null;
+  xRequestId: string | null;
+  dataId: string | null;
+  secret?: string;
+}) {
+  const secret = input.secret ?? mpSecret();
+  if (!secret) return false;
+  if (!input.xSignature || !input.dataId) return false;
+  const parts = Object.fromEntries(
+    input.xSignature.split(",").map((part) => {
+      const [key, ...rest] = part.split("=");
+      return [key?.trim() ?? "", rest.join("=").trim()];
+    }),
+  );
+  const ts = parts["ts"];
+  const v1 = parts["v1"];
+  if (!ts || !v1) return false;
+  const dataId = input.dataId.toLowerCase();
+  const manifest = input.xRequestId
+    ? `id:${dataId};request-id:${input.xRequestId};ts:${ts};`
+    : `id:${dataId};ts:${ts};`;
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signed = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(manifest));
+  const digest = [...new Uint8Array(signed)].map((b) => b.toString(16).padStart(2, "0")).join("");
+  return timingSafeEqual(digest, v1.toLowerCase());
+}
+
+type PreferenceItem = { title: string; quantity: number; unit_price: number };
+
+export async function createCheckoutPreference(input: {
+  orderId: string;
+  items: PreferenceItem[];
+  payerEmail?: string | null;
+  payerCpf?: string | null;
+  accessToken?: string | null;
+}) {
+  const token = mpToken();
+  if (!token) return null;
+  const origin = siteUrl();
+  const orderPath = input.accessToken
+    ? `${origin}/pedido/${input.orderId}?token=${input.accessToken}`
+    : `${origin}/pedido/${input.orderId}`;
+  const payer = input.payerEmail
+    ? {
+        email: input.payerEmail,
+        ...(input.payerCpf ? { identification: { type: "CPF", number: input.payerCpf } } : {}),
+      }
+    : undefined;
+  const response = await fetch("https://api.mercadopago.com/checkout/preferences", {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({
+      external_reference: input.orderId,
+      auto_return: "approved",
+      binary_mode: false,
+      statement_descriptor: "JS AROMAS",
+      notification_url: `${origin}/api/mercadopago/webhook`,
+      back_urls: {
+        success: orderPath,
+        pending: orderPath,
+        failure: orderPath,
+      },
+      payer,
+      items: input.items.map((item) => ({
+        title: item.title,
+        quantity: item.quantity,
+        unit_price: item.unit_price,
+        currency_id: "BRL",
+      })),
+      payment_methods: {
+        excluded_payment_types: [{ id: "ticket" }],
+        installments: 6,
+      },
+    }),
+  });
+  if (!response.ok) {
+    console.error("Mercado Pago preference error", await response.text());
+    return null;
+  }
+  const data = (await response.json()) as { id?: string; init_point?: string; sandbox_init_point?: string };
+  return {
+    preferenceId: data.id ?? null,
+    checkoutUrl: data.init_point ?? data.sandbox_init_point ?? null,
+  };
+}
+
+export type MpPayment = {
+  id: number;
+  status: string;
+  status_detail?: string;
+  external_reference?: string;
+  payment_method_id?: string;
+  payment_type_id?: string;
+  transaction_amount?: number;
+  point_of_interaction?: {
+    transaction_data?: {
+      qr_code?: string;
+      qr_code_base64?: string;
+    };
+  };
+};
+
+export async function fetchMercadoPagoPayment(id: string) {
+  const token = mpToken();
+  if (!token) return null;
+  const response = await fetch(`https://api.mercadopago.com/v1/payments/${id}`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    console.error("Mercado Pago payment error", await response.text());
+    return null;
+  }
+  return (await response.json()) as MpPayment;
+}
+
+export function paymentToOrderStatus(status: string) {
+  if (status === "approved") return "pago" as const;
+  if (status === "cancelled" || status === "refunded" || status === "charged_back") return "cancelado" as const;
+  if (status === "rejected" || status === "expired") return "cancelado" as const;
+  return "aguardando_pagamento" as const;
+}

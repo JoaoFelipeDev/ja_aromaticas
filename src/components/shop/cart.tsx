@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
+import { useNavigate, useRouterState } from "@tanstack/react-router";
 import { Minus, Plus, X } from "lucide-react";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { formatBRL, type Product } from "@/data/mock";
@@ -10,6 +10,7 @@ import { useAuth } from "./auth";
 type Item = { product: Product; qty: number };
 type Ctx = {
   items: Item[];
+  ready: boolean;
   open: boolean;
   setOpen: (open: boolean) => void;
   add: (product: Product) => void;
@@ -71,7 +72,7 @@ async function loadRemote(userId: string): Promise<Item[]> {
   const supabase = getBrowserSupabase();
   const { data, error } = await supabase
     .from("cart_items")
-    .select("qty, product:products(id,name,note,price,old_price,badge,rating,image_path,hover_image_path)")
+    .select("qty, product:products(id,name,note,price,old_price,badge,rating,image_path,hover_image_path,stock,category,scent,description,burn_hours)")
     .eq("user_id", userId);
   if (error) throw new Error(error.message);
   return (data ?? []).flatMap((row) => {
@@ -112,6 +113,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const [ready, setReady] = useState(false);
   const skipSave = useRef(true);
   const navigate = useNavigate();
+  const adminArea = useRouterState({ select: (state) => state.location.pathname.startsWith("/admin") });
 
   useEffect(() => {
     if (loading) return;
@@ -168,14 +170,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const checkout = () => {
     setOpen(false);
-    if (user) void navigate({ to: "/checkout" });
-    else void navigate({ to: "/entrar", search: { redirect: "/checkout" } });
+    void navigate({ to: "/checkout" });
   };
 
   return (
-    <CartContext.Provider value={{ items, open, setOpen, add, count, clear }}>
+    <CartContext.Provider value={{ items, ready, open, setOpen, add, count, clear }}>
       {children}
-      <Sheet open={open} onOpenChange={setOpen}>
+      {!adminArea && <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent className="flex w-full flex-col bg-background sm:max-w-md">
           <SheetHeader>
             <SheetTitle className="font-serif text-3xl font-normal">Sua sacola</SheetTitle>
@@ -185,7 +186,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
             {items.length === 0 && <p className="text-sm text-muted-foreground">Sua sacola está vazia.</p>}
             {items.map(({ product, qty }) => (
               <div key={product.id} className="flex gap-4">
-                <img src={product.image} alt={product.name} className="h-24 w-20 shrink-0 object-cover" />
+                <img src={product.image} alt={product.name} width={80} height={96} loading="lazy" className="h-24 w-20 shrink-0 object-cover" />
                 <div className="min-w-0 flex-1">
                   <div className="flex justify-between gap-2">
                     <p className="font-serif text-lg leading-tight">{product.name}</p>
@@ -214,12 +215,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
             <p className="text-xs text-muted-foreground">
               {total >= 299 ? "Você ganhou frete grátis ✦" : `Faltam ${formatBRL(299 - total)} para frete grátis`}
             </p>
+            <p className="text-xs text-muted-foreground">Prazo após o pagamento: 3 a 18 dias úteis, conforme a UF.</p>
             <button className="btn-gold w-full py-4 disabled:opacity-50" disabled={items.length === 0} onClick={checkout}>
               Finalizar compra
             </button>
           </div>
         </SheetContent>
-      </Sheet>
+      </Sheet>}
     </CartContext.Provider>
   );
 }

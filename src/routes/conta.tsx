@@ -5,6 +5,7 @@ import { useAuth } from "@/components/shop/auth";
 import { fetchAccount } from "@/lib/catalog";
 import { formatBRL } from "@/data/mock";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
+import { orderStatusLabel } from "@/lib/site";
 
 export const Route = createFileRoute("/conta")({
   loader: async () => {
@@ -17,9 +18,7 @@ export const Route = createFileRoute("/conta")({
 });
 
 function statusLabel(status: string) {
-  if (status === "aguardando_pagamento") return "Aguardando pagamento";
-  if (status === "cancelado") return "Cancelado";
-  return status;
+  return orderStatusLabel[status] ?? status;
 }
 
 function Conta() {
@@ -62,13 +61,13 @@ function Conta() {
       <div className="mt-6 space-y-4">
         {account.orders.length === 0 && <p className="text-sm text-muted-foreground">Você ainda não fez um pedido.</p>}
         {account.orders.map((order) => (
-          <Link key={order.id} to="/pedido/$id" params={{ id: order.id }} className="block border border-gold/40 p-5 transition hover:border-gold">
+          <Link key={order.id} to="/pedido/$id" params={{ id: order.id }} search={{ token: "" }} className="block border border-gold/40 p-5 transition hover:border-gold">
             <div className="flex items-baseline justify-between gap-4">
-              <p className="font-serif text-2xl">{formatBRL(order.subtotal)}</p>
+              <p className="font-serif text-2xl">{formatBRL(order.total || order.subtotal)}</p>
               <p className="text-xs uppercase tracking-[0.18em] text-gold-deep">{statusLabel(order.status)}</p>
             </div>
             <p className="mt-2 text-sm text-muted-foreground">
-              {new Date(order.created_at).toLocaleDateString("pt-BR")} · {order.freight_free ? "Frete grátis" : "Frete a calcular"}
+              {new Date(order.created_at).toLocaleDateString("pt-BR")} · {order.freight_free || order.shipping_cost === 0 ? "Frete grátis" : `Frete ${formatBRL(order.shipping_cost)}`}
             </p>
           </Link>
         ))}

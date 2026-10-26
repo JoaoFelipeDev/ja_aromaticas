@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { supabaseUrl } from "@/lib/env";
 import type { Product } from "@/data/mock";
 
-type ProductRow = {
+export type ProductRow = {
   id: string;
   name: string;
   note: string;
@@ -12,6 +12,11 @@ type ProductRow = {
   rating: number;
   image_path: string;
   hover_image_path: string;
+  stock: number;
+  category: Product["category"];
+  scent: Product["scent"] | null;
+  description: string;
+  burn_hours: number | null;
 };
 
 export type OrderItemRow = {
@@ -25,14 +30,25 @@ export type OrderRow = {
   id: string;
   status: string;
   subtotal: number;
+  shipping_cost: number;
+  total: number;
   freight_free: boolean;
   customer_name: string;
+  email: string | null;
   phone: string;
   address_line: string;
+  address_number: string | null;
+  complement: string | null;
+  neighborhood: string | null;
   city: string;
   state: string;
   zip: string;
   created_at: string;
+  payment_url: string | null;
+  payment_method: string | null;
+  pix_qr: string | null;
+  pix_copy: string | null;
+  tracking_code: string | null;
   order_items: OrderItemRow[];
 };
 
@@ -47,6 +63,7 @@ export function productImageUrl(path: string) {
 
 export function toProduct(row: ProductRow): Product {
   const badge = row.badge === "Novo" || row.badge === "Mais vendido" ? row.badge : undefined;
+  const scent = row.scent ?? undefined;
   return {
     id: row.id,
     name: row.name,
@@ -55,14 +72,23 @@ export function toProduct(row: ProductRow): Product {
     rating: row.rating,
     image: productImageUrl(row.image_path),
     hoverImage: productImageUrl(row.hover_image_path),
+    stock: row.stock ?? 0,
+    category: row.category,
+    description: row.description,
     ...(row.old_price != null ? { oldPrice: row.old_price } : {}),
     ...(badge ? { badge } : {}),
+    ...(scent ? { scent } : {}),
+    ...(row.burn_hours != null ? { burnHours: row.burn_hours } : {}),
   };
 }
 
-const productColumns = "id,name,note,price,old_price,badge,rating,image_path,hover_image_path";
+const productColumns =
+  "id,name,note,price,old_price,badge,rating,image_path,hover_image_path,stock,category,scent,description,burn_hours";
 
-export const fetchProducts = createServerFn({ method: "GET" }).handler(async () => {
+const orderColumns =
+  "id, status, subtotal, shipping_cost, total, freight_free, customer_name, email, phone, address_line, address_number, complement, neighborhood, city, state, zip, created_at, payment_url, payment_method, pix_qr, pix_copy, tracking_code";
+
+async function loadProducts() {
   const { createServerSupabase } = await import("@/lib/supabase/server");
   const supabase = createServerSupabase();
   const { data, error } = await supabase
@@ -72,7 +98,16 @@ export const fetchProducts = createServerFn({ method: "GET" }).handler(async () 
     .order("sort_order");
   if (error) throw new Error(error.message);
   return ((data ?? []) as ProductRow[]).map(toProduct);
-});
+}
+
+export const fetchProducts = createServerFn({ method: "GET" }).handler(loadProducts);
+
+export const fetchProduct = createServerFn({ method: "GET" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const products = await loadProducts();
+    return products.find((product) => product.id === id) ?? null;
+  });
 
 export const fetchAccount = createServerFn({ method: "GET" }).handler(async () => {
   const { createServerSupabase } = await import("@/lib/supabase/server");
@@ -82,10 +117,7 @@ export const fetchAccount = createServerFn({ method: "GET" }).handler(async () =
 
   const [{ data: profile }, { data: orders, error }] = await Promise.all([
     supabase.from("profiles").select("full_name, phone").eq("id", auth.user.id).maybeSingle(),
-    supabase
-      .from("orders")
-      .select("id, status, subtotal, freight_free, customer_name, phone, address_line, city, state, zip, created_at")
-      .order("created_at", { ascending: false }),
+    supabase.from("orders").select(orderColumns).order("created_at", { ascending: false }),
   ]);
   if (error) throw new Error(error.message);
   return {
@@ -95,19 +127,28 @@ export const fetchAccount = createServerFn({ method: "GET" }).handler(async () =
   };
 });
 
+function mapOrder(data: OrderRow | null) {
+  return data ? { ...data, order_items: data.order_items ?? [] } : null;
+}
+
 export const fetchOrder = createServerFn({ method: "GET" })
-  .validator((id: string) => id)
-  .handler(async ({ data: id }) => {
+  .validator((input: { id: string; token?: string }) => input)
+  .handler(async ({ data }) => {
     const { createServerSupabase } = await import("@/lib/supabase/server");
     const supabase = createServerSupabase();
     const { data: auth } = await supabase.auth.getUser();
-    if (!auth.user) return { signedIn: false, order: null as OrderRow | null };
-    const { data, error } = await supabase
-      .from("orders")
-      .select("id, status, subtotal, freight_free, customer_name, phone, address_line, city, state, zip, created_at, order_items(id, name, unit_price, qty)")
-      .eq("id", id)
-      .maybeSingle();
+    const select = `${orderColumns}, order_items(id, name, unit_price, qty)`;
+    if (auth.user) {
+      const { data: row, error } = await supabase.from("orders").select(select).eq("id", data.id).maybeSingle();
+      if (error) throw new Error(error.message);
+      return { signedIn: true, guest: false, order: mapOrder((row as OrderRow | null) ?? null) };
+    }
+    const token = data.token?.trim();
+    if (!token) return { signedIn: false, guest: false, order: null as OrderRow | null };
+    const { createAdminSupabase } = await import("@/lib/supabase/admin");
+    const admin = createAdminSupabase();
+    if (!admin) return { signedIn: false, guest: false, order: null as OrderRow | null };
+    const { data: row, error } = await admin.from("orders").select(select).eq("id", data.id).eq("access_token", token).maybeSingle();
     if (error) throw new Error(error.message);
-    const order = (data as OrderRow | null) ?? null;
-    return { signedIn: true, order: order ? { ...order, order_items: order.order_items ?? [] } : null };
+    return { signedIn: false, guest: true, order: mapOrder((row as OrderRow | null) ?? null) };
   });

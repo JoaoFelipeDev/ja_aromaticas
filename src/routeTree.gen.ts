@@ -10,18 +10,57 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AdminRouteRouteImport } from './routes/admin/route'
+import { Route as BuscaRouteImport } from './routes/busca'
 import { Route as CadastrarRouteImport } from './routes/cadastrar'
 import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContaRouteImport } from './routes/conta'
+import { Route as ContatoRouteImport } from './routes/contato'
+import { Route as CuidadosRouteImport } from './routes/cuidados'
 import { Route as EntrarRouteImport } from './routes/entrar'
+import { Route as EsqueciRouteImport } from './routes/esqueci'
 import { Route as Modelo1RouteImport } from './routes/modelo1'
 import { Route as Modelo2RouteImport } from './routes/modelo2'
 import { Route as Modelo3RouteImport } from './routes/modelo3'
+import { Route as PrazosRouteImport } from './routes/prazos'
+import { Route as PrivacidadeRouteImport } from './routes/privacidade'
+import { Route as ProcessoRouteImport } from './routes/processo'
+import { Route as RedefinirRouteImport } from './routes/redefinir'
+import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
+import { Route as SobreRouteImport } from './routes/sobre'
+import { Route as SustentabilidadeRouteImport } from './routes/sustentabilidade'
+import { Route as TermosRouteImport } from './routes/termos'
+import { Route as TrocasRouteImport } from './routes/trocas'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAcessoRouteImport } from './routes/admin/acesso'
+import { Route as AdminComprasRouteImport } from './routes/admin/compras'
+import { Route as AdminConfigRouteImport } from './routes/admin/config'
+import { Route as AdminConteudoRouteImport } from './routes/admin/conteudo'
+import { Route as AdminCuponsRouteImport } from './routes/admin/cupons'
+import { Route as AdminInsumosRouteImport } from './routes/admin/insumos'
+import { Route as AdminPedidosRouteImport } from './routes/admin/pedidos'
+import { Route as AdminProdutosRouteImport } from './routes/admin/produtos'
+import { Route as AromaScentRouteImport } from './routes/aroma/$scent'
+import { Route as ColecaoCategoriaRouteImport } from './routes/colecao/$categoria'
 import { Route as PedidoIdRouteImport } from './routes/pedido/$id'
+import { Route as ProdutoIdRouteImport } from './routes/produto/$id'
+import { Route as AdminPedidosIdRouteImport } from './routes/admin/pedidos/$id'
+import { Route as ApiLojaPedidoRouteImport } from './routes/api/loja/pedido'
+import { Route as ApiMercadopagoWebhookRouteImport } from './routes/api/mercadopago/webhook'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRouteRoute = AdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuscaRoute = BuscaRouteImport.update({
+  id: '/busca',
+  path: '/busca',
   getParentRoute: () => rootRouteImport,
 } as any)
 const CadastrarRoute = CadastrarRouteImport.update({
@@ -39,9 +78,24 @@ const ContaRoute = ContaRouteImport.update({
   path: '/conta',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ContatoRoute = ContatoRouteImport.update({
+  id: '/contato',
+  path: '/contato',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CuidadosRoute = CuidadosRouteImport.update({
+  id: '/cuidados',
+  path: '/cuidados',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const EntrarRoute = EntrarRouteImport.update({
   id: '/entrar',
   path: '/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EsqueciRoute = EsqueciRouteImport.update({
+  id: '/esqueci',
+  path: '/esqueci',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Modelo1Route = Modelo1RouteImport.update({
@@ -59,92 +113,403 @@ const Modelo3Route = Modelo3RouteImport.update({
   path: '/modelo3',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PrazosRoute = PrazosRouteImport.update({
+  id: '/prazos',
+  path: '/prazos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PrivacidadeRoute = PrivacidadeRouteImport.update({
+  id: '/privacidade',
+  path: '/privacidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProcessoRoute = ProcessoRouteImport.update({
+  id: '/processo',
+  path: '/processo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const RedefinirRoute = RedefinirRouteImport.update({
+  id: '/redefinir',
+  path: '/redefinir',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
+  id: '/sitemap.xml',
+  path: '/sitemap.xml',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SobreRoute = SobreRouteImport.update({
+  id: '/sobre',
+  path: '/sobre',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SustentabilidadeRoute = SustentabilidadeRouteImport.update({
+  id: '/sustentabilidade',
+  path: '/sustentabilidade',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TermosRoute = TermosRouteImport.update({
+  id: '/termos',
+  path: '/termos',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const TrocasRoute = TrocasRouteImport.update({
+  id: '/trocas',
+  path: '/trocas',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminAcessoRoute = AdminAcessoRouteImport.update({
+  id: '/acesso',
+  path: '/acesso',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminComprasRoute = AdminComprasRouteImport.update({
+  id: '/compras',
+  path: '/compras',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminConfigRoute = AdminConfigRouteImport.update({
+  id: '/config',
+  path: '/config',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminConteudoRoute = AdminConteudoRouteImport.update({
+  id: '/conteudo',
+  path: '/conteudo',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminCuponsRoute = AdminCuponsRouteImport.update({
+  id: '/cupons',
+  path: '/cupons',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminInsumosRoute = AdminInsumosRouteImport.update({
+  id: '/insumos',
+  path: '/insumos',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminPedidosRoute = AdminPedidosRouteImport.update({
+  id: '/pedidos',
+  path: '/pedidos',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AdminProdutosRoute = AdminProdutosRouteImport.update({
+  id: '/produtos',
+  path: '/produtos',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
+const AromaScentRoute = AromaScentRouteImport.update({
+  id: '/aroma/$scent',
+  path: '/aroma/$scent',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ColecaoCategoriaRoute = ColecaoCategoriaRouteImport.update({
+  id: '/colecao/$categoria',
+  path: '/colecao/$categoria',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PedidoIdRoute = PedidoIdRouteImport.update({
   id: '/pedido/$id',
   path: '/pedido/$id',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProdutoIdRoute = ProdutoIdRouteImport.update({
+  id: '/produto/$id',
+  path: '/produto/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminPedidosIdRoute = AdminPedidosIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AdminPedidosRoute,
+} as any)
+const ApiLojaPedidoRoute = ApiLojaPedidoRouteImport.update({
+  id: '/api/loja/pedido',
+  path: '/api/loja/pedido',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiMercadopagoWebhookRoute = ApiMercadopagoWebhookRouteImport.update({
+  id: '/api/mercadopago/webhook',
+  path: '/api/mercadopago/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/busca': typeof BuscaRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
   '/conta': typeof ContaRoute
+  '/contato': typeof ContatoRoute
+  '/cuidados': typeof CuidadosRoute
   '/entrar': typeof EntrarRoute
+  '/esqueci': typeof EsqueciRoute
   '/modelo1': typeof Modelo1Route
   '/modelo2': typeof Modelo2Route
   '/modelo3': typeof Modelo3Route
+  '/prazos': typeof PrazosRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/processo': typeof ProcessoRoute
+  '/redefinir': typeof RedefinirRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sobre': typeof SobreRoute
+  '/sustentabilidade': typeof SustentabilidadeRoute
+  '/termos': typeof TermosRoute
+  '/trocas': typeof TrocasRoute
+  '/admin/acesso': typeof AdminAcessoRoute
+  '/admin/compras': typeof AdminComprasRoute
+  '/admin/config': typeof AdminConfigRoute
+  '/admin/conteudo': typeof AdminConteudoRoute
+  '/admin/cupons': typeof AdminCuponsRoute
+  '/admin/insumos': typeof AdminInsumosRoute
+  '/admin/pedidos': typeof AdminPedidosRouteWithChildren
+  '/admin/produtos': typeof AdminProdutosRoute
+  '/aroma/$scent': typeof AromaScentRoute
+  '/colecao/$categoria': typeof ColecaoCategoriaRoute
   '/pedido/$id': typeof PedidoIdRoute
+  '/produto/$id': typeof ProdutoIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/api/loja/pedido': typeof ApiLojaPedidoRoute
+  '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/busca': typeof BuscaRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
   '/conta': typeof ContaRoute
+  '/contato': typeof ContatoRoute
+  '/cuidados': typeof CuidadosRoute
   '/entrar': typeof EntrarRoute
+  '/esqueci': typeof EsqueciRoute
   '/modelo1': typeof Modelo1Route
   '/modelo2': typeof Modelo2Route
   '/modelo3': typeof Modelo3Route
+  '/prazos': typeof PrazosRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/processo': typeof ProcessoRoute
+  '/redefinir': typeof RedefinirRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sobre': typeof SobreRoute
+  '/sustentabilidade': typeof SustentabilidadeRoute
+  '/termos': typeof TermosRoute
+  '/trocas': typeof TrocasRoute
+  '/admin/acesso': typeof AdminAcessoRoute
+  '/admin/compras': typeof AdminComprasRoute
+  '/admin/config': typeof AdminConfigRoute
+  '/admin/conteudo': typeof AdminConteudoRoute
+  '/admin/cupons': typeof AdminCuponsRoute
+  '/admin/insumos': typeof AdminInsumosRoute
+  '/admin/pedidos': typeof AdminPedidosRouteWithChildren
+  '/admin/produtos': typeof AdminProdutosRoute
+  '/aroma/$scent': typeof AromaScentRoute
+  '/colecao/$categoria': typeof ColecaoCategoriaRoute
   '/pedido/$id': typeof PedidoIdRoute
+  '/produto/$id': typeof ProdutoIdRoute
+  '/admin': typeof AdminIndexRoute
+  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/api/loja/pedido': typeof ApiLojaPedidoRoute
+  '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRouteRouteWithChildren
+  '/busca': typeof BuscaRoute
   '/cadastrar': typeof CadastrarRoute
   '/checkout': typeof CheckoutRoute
   '/conta': typeof ContaRoute
+  '/contato': typeof ContatoRoute
+  '/cuidados': typeof CuidadosRoute
   '/entrar': typeof EntrarRoute
+  '/esqueci': typeof EsqueciRoute
   '/modelo1': typeof Modelo1Route
   '/modelo2': typeof Modelo2Route
   '/modelo3': typeof Modelo3Route
+  '/prazos': typeof PrazosRoute
+  '/privacidade': typeof PrivacidadeRoute
+  '/processo': typeof ProcessoRoute
+  '/redefinir': typeof RedefinirRoute
+  '/sitemap.xml': typeof SitemapDotxmlRoute
+  '/sobre': typeof SobreRoute
+  '/sustentabilidade': typeof SustentabilidadeRoute
+  '/termos': typeof TermosRoute
+  '/trocas': typeof TrocasRoute
+  '/admin/acesso': typeof AdminAcessoRoute
+  '/admin/compras': typeof AdminComprasRoute
+  '/admin/config': typeof AdminConfigRoute
+  '/admin/conteudo': typeof AdminConteudoRoute
+  '/admin/cupons': typeof AdminCuponsRoute
+  '/admin/insumos': typeof AdminInsumosRoute
+  '/admin/pedidos': typeof AdminPedidosRouteWithChildren
+  '/admin/produtos': typeof AdminProdutosRoute
+  '/aroma/$scent': typeof AromaScentRoute
+  '/colecao/$categoria': typeof ColecaoCategoriaRoute
   '/pedido/$id': typeof PedidoIdRoute
+  '/produto/$id': typeof ProdutoIdRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/api/loja/pedido': typeof ApiLojaPedidoRoute
+  '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
+    | '/busca'
     | '/cadastrar'
     | '/checkout'
     | '/conta'
+    | '/contato'
+    | '/cuidados'
     | '/entrar'
+    | '/esqueci'
     | '/modelo1'
     | '/modelo2'
     | '/modelo3'
+    | '/prazos'
+    | '/privacidade'
+    | '/processo'
+    | '/redefinir'
+    | '/sitemap.xml'
+    | '/sobre'
+    | '/sustentabilidade'
+    | '/termos'
+    | '/trocas'
+    | '/admin/acesso'
+    | '/admin/compras'
+    | '/admin/config'
+    | '/admin/conteudo'
+    | '/admin/cupons'
+    | '/admin/insumos'
+    | '/admin/pedidos'
+    | '/admin/produtos'
+    | '/aroma/$scent'
+    | '/colecao/$categoria'
     | '/pedido/$id'
+    | '/produto/$id'
+    | '/admin/'
+    | '/admin/pedidos/$id'
+    | '/api/loja/pedido'
+    | '/api/mercadopago/webhook'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/busca'
     | '/cadastrar'
     | '/checkout'
     | '/conta'
+    | '/contato'
+    | '/cuidados'
     | '/entrar'
+    | '/esqueci'
     | '/modelo1'
     | '/modelo2'
     | '/modelo3'
+    | '/prazos'
+    | '/privacidade'
+    | '/processo'
+    | '/redefinir'
+    | '/sitemap.xml'
+    | '/sobre'
+    | '/sustentabilidade'
+    | '/termos'
+    | '/trocas'
+    | '/admin/acesso'
+    | '/admin/compras'
+    | '/admin/config'
+    | '/admin/conteudo'
+    | '/admin/cupons'
+    | '/admin/insumos'
+    | '/admin/pedidos'
+    | '/admin/produtos'
+    | '/aroma/$scent'
+    | '/colecao/$categoria'
     | '/pedido/$id'
+    | '/produto/$id'
+    | '/admin'
+    | '/admin/pedidos/$id'
+    | '/api/loja/pedido'
+    | '/api/mercadopago/webhook'
   id:
     | '__root__'
     | '/'
+    | '/admin'
+    | '/busca'
     | '/cadastrar'
     | '/checkout'
     | '/conta'
+    | '/contato'
+    | '/cuidados'
     | '/entrar'
+    | '/esqueci'
     | '/modelo1'
     | '/modelo2'
     | '/modelo3'
+    | '/prazos'
+    | '/privacidade'
+    | '/processo'
+    | '/redefinir'
+    | '/sitemap.xml'
+    | '/sobre'
+    | '/sustentabilidade'
+    | '/termos'
+    | '/trocas'
+    | '/admin/acesso'
+    | '/admin/compras'
+    | '/admin/config'
+    | '/admin/conteudo'
+    | '/admin/cupons'
+    | '/admin/insumos'
+    | '/admin/pedidos'
+    | '/admin/produtos'
+    | '/aroma/$scent'
+    | '/colecao/$categoria'
     | '/pedido/$id'
+    | '/produto/$id'
+    | '/admin/'
+    | '/admin/pedidos/$id'
+    | '/api/loja/pedido'
+    | '/api/mercadopago/webhook'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRouteRoute: typeof AdminRouteRouteWithChildren
+  BuscaRoute: typeof BuscaRoute
   CadastrarRoute: typeof CadastrarRoute
   CheckoutRoute: typeof CheckoutRoute
   ContaRoute: typeof ContaRoute
+  ContatoRoute: typeof ContatoRoute
+  CuidadosRoute: typeof CuidadosRoute
   EntrarRoute: typeof EntrarRoute
+  EsqueciRoute: typeof EsqueciRoute
   Modelo1Route: typeof Modelo1Route
   Modelo2Route: typeof Modelo2Route
   Modelo3Route: typeof Modelo3Route
+  PrazosRoute: typeof PrazosRoute
+  PrivacidadeRoute: typeof PrivacidadeRoute
+  ProcessoRoute: typeof ProcessoRoute
+  RedefinirRoute: typeof RedefinirRoute
+  SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  SobreRoute: typeof SobreRoute
+  SustentabilidadeRoute: typeof SustentabilidadeRoute
+  TermosRoute: typeof TermosRoute
+  TrocasRoute: typeof TrocasRoute
+  AromaScentRoute: typeof AromaScentRoute
+  ColecaoCategoriaRoute: typeof ColecaoCategoriaRoute
   PedidoIdRoute: typeof PedidoIdRoute
+  ProdutoIdRoute: typeof ProdutoIdRoute
+  ApiLojaPedidoRoute: typeof ApiLojaPedidoRoute
+  ApiMercadopagoWebhookRoute: typeof ApiMercadopagoWebhookRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -154,6 +519,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/busca': {
+      id: '/busca'
+      path: '/busca'
+      fullPath: '/busca'
+      preLoaderRoute: typeof BuscaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/cadastrar': {
@@ -177,11 +556,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ContaRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/contato': {
+      id: '/contato'
+      path: '/contato'
+      fullPath: '/contato'
+      preLoaderRoute: typeof ContatoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cuidados': {
+      id: '/cuidados'
+      path: '/cuidados'
+      fullPath: '/cuidados'
+      preLoaderRoute: typeof CuidadosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/entrar': {
       id: '/entrar'
       path: '/entrar'
       fullPath: '/entrar'
       preLoaderRoute: typeof EntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/esqueci': {
+      id: '/esqueci'
+      path: '/esqueci'
+      fullPath: '/esqueci'
+      preLoaderRoute: typeof EsqueciRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/modelo1': {
@@ -205,6 +605,146 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof Modelo3RouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/prazos': {
+      id: '/prazos'
+      path: '/prazos'
+      fullPath: '/prazos'
+      preLoaderRoute: typeof PrazosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/privacidade': {
+      id: '/privacidade'
+      path: '/privacidade'
+      fullPath: '/privacidade'
+      preLoaderRoute: typeof PrivacidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/processo': {
+      id: '/processo'
+      path: '/processo'
+      fullPath: '/processo'
+      preLoaderRoute: typeof ProcessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/redefinir': {
+      id: '/redefinir'
+      path: '/redefinir'
+      fullPath: '/redefinir'
+      preLoaderRoute: typeof RedefinirRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sitemap.xml': {
+      id: '/sitemap.xml'
+      path: '/sitemap.xml'
+      fullPath: '/sitemap.xml'
+      preLoaderRoute: typeof SitemapDotxmlRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sobre': {
+      id: '/sobre'
+      path: '/sobre'
+      fullPath: '/sobre'
+      preLoaderRoute: typeof SobreRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/sustentabilidade': {
+      id: '/sustentabilidade'
+      path: '/sustentabilidade'
+      fullPath: '/sustentabilidade'
+      preLoaderRoute: typeof SustentabilidadeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/termos': {
+      id: '/termos'
+      path: '/termos'
+      fullPath: '/termos'
+      preLoaderRoute: typeof TermosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/trocas': {
+      id: '/trocas'
+      path: '/trocas'
+      fullPath: '/trocas'
+      preLoaderRoute: typeof TrocasRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/acesso': {
+      id: '/admin/acesso'
+      path: '/acesso'
+      fullPath: '/admin/acesso'
+      preLoaderRoute: typeof AdminAcessoRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/compras': {
+      id: '/admin/compras'
+      path: '/compras'
+      fullPath: '/admin/compras'
+      preLoaderRoute: typeof AdminComprasRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/config': {
+      id: '/admin/config'
+      path: '/config'
+      fullPath: '/admin/config'
+      preLoaderRoute: typeof AdminConfigRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/conteudo': {
+      id: '/admin/conteudo'
+      path: '/conteudo'
+      fullPath: '/admin/conteudo'
+      preLoaderRoute: typeof AdminConteudoRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/cupons': {
+      id: '/admin/cupons'
+      path: '/cupons'
+      fullPath: '/admin/cupons'
+      preLoaderRoute: typeof AdminCuponsRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/insumos': {
+      id: '/admin/insumos'
+      path: '/insumos'
+      fullPath: '/admin/insumos'
+      preLoaderRoute: typeof AdminInsumosRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/pedidos': {
+      id: '/admin/pedidos'
+      path: '/pedidos'
+      fullPath: '/admin/pedidos'
+      preLoaderRoute: typeof AdminPedidosRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/admin/produtos': {
+      id: '/admin/produtos'
+      path: '/produtos'
+      fullPath: '/admin/produtos'
+      preLoaderRoute: typeof AdminProdutosRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
+    '/aroma/$scent': {
+      id: '/aroma/$scent'
+      path: '/aroma/$scent'
+      fullPath: '/aroma/$scent'
+      preLoaderRoute: typeof AromaScentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/colecao/$categoria': {
+      id: '/colecao/$categoria'
+      path: '/colecao/$categoria'
+      fullPath: '/colecao/$categoria'
+      preLoaderRoute: typeof ColecaoCategoriaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/pedido/$id': {
       id: '/pedido/$id'
       path: '/pedido/$id'
@@ -212,19 +752,106 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PedidoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/produto/$id': {
+      id: '/produto/$id'
+      path: '/produto/$id'
+      fullPath: '/produto/$id'
+      preLoaderRoute: typeof ProdutoIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/pedidos/$id': {
+      id: '/admin/pedidos/$id'
+      path: '/$id'
+      fullPath: '/admin/pedidos/$id'
+      preLoaderRoute: typeof AdminPedidosIdRouteImport
+      parentRoute: typeof AdminPedidosRoute
+    }
+    '/api/loja/pedido': {
+      id: '/api/loja/pedido'
+      path: '/api/loja/pedido'
+      fullPath: '/api/loja/pedido'
+      preLoaderRoute: typeof ApiLojaPedidoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/mercadopago/webhook': {
+      id: '/api/mercadopago/webhook'
+      path: '/api/mercadopago/webhook'
+      fullPath: '/api/mercadopago/webhook'
+      preLoaderRoute: typeof ApiMercadopagoWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
+interface AdminPedidosRouteChildren {
+  AdminPedidosIdRoute: typeof AdminPedidosIdRoute
+}
+
+const AdminPedidosRouteChildren: AdminPedidosRouteChildren = {
+  AdminPedidosIdRoute: AdminPedidosIdRoute,
+}
+
+const AdminPedidosRouteWithChildren = AdminPedidosRoute._addFileChildren(
+  AdminPedidosRouteChildren,
+)
+
+interface AdminRouteRouteChildren {
+  AdminAcessoRoute: typeof AdminAcessoRoute
+  AdminComprasRoute: typeof AdminComprasRoute
+  AdminConfigRoute: typeof AdminConfigRoute
+  AdminConteudoRoute: typeof AdminConteudoRoute
+  AdminCuponsRoute: typeof AdminCuponsRoute
+  AdminInsumosRoute: typeof AdminInsumosRoute
+  AdminPedidosRoute: typeof AdminPedidosRouteWithChildren
+  AdminProdutosRoute: typeof AdminProdutosRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+}
+
+const AdminRouteRouteChildren: AdminRouteRouteChildren = {
+  AdminAcessoRoute: AdminAcessoRoute,
+  AdminComprasRoute: AdminComprasRoute,
+  AdminConfigRoute: AdminConfigRoute,
+  AdminConteudoRoute: AdminConteudoRoute,
+  AdminCuponsRoute: AdminCuponsRoute,
+  AdminInsumosRoute: AdminInsumosRoute,
+  AdminPedidosRoute: AdminPedidosRouteWithChildren,
+  AdminProdutosRoute: AdminProdutosRoute,
+  AdminIndexRoute: AdminIndexRoute,
+}
+
+const AdminRouteRouteWithChildren = AdminRouteRoute._addFileChildren(
+  AdminRouteRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRouteRoute: AdminRouteRouteWithChildren,
+  BuscaRoute: BuscaRoute,
   CadastrarRoute: CadastrarRoute,
   CheckoutRoute: CheckoutRoute,
   ContaRoute: ContaRoute,
+  ContatoRoute: ContatoRoute,
+  CuidadosRoute: CuidadosRoute,
   EntrarRoute: EntrarRoute,
+  EsqueciRoute: EsqueciRoute,
   Modelo1Route: Modelo1Route,
   Modelo2Route: Modelo2Route,
   Modelo3Route: Modelo3Route,
+  PrazosRoute: PrazosRoute,
+  PrivacidadeRoute: PrivacidadeRoute,
+  ProcessoRoute: ProcessoRoute,
+  RedefinirRoute: RedefinirRoute,
+  SitemapDotxmlRoute: SitemapDotxmlRoute,
+  SobreRoute: SobreRoute,
+  SustentabilidadeRoute: SustentabilidadeRoute,
+  TermosRoute: TermosRoute,
+  TrocasRoute: TrocasRoute,
+  AromaScentRoute: AromaScentRoute,
+  ColecaoCategoriaRoute: ColecaoCategoriaRoute,
   PedidoIdRoute: PedidoIdRoute,
+  ProdutoIdRoute: ProdutoIdRoute,
+  ApiLojaPedidoRoute: ApiLojaPedidoRoute,
+  ApiMercadopagoWebhookRoute: ApiMercadopagoWebhookRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

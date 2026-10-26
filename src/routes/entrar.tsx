@@ -2,7 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useState } from "react";
 import { Field, fieldClass, ShopFrame } from "@/components/shop/frame";
 import { useAuth } from "@/components/shop/auth";
+import { claimAdmin, isAdminUser } from "@/lib/admin/auth";
 import { redirectSearch } from "@/lib/redirect";
+import { getBrowserSupabase } from "@/lib/supabase/browser";
 
 export const Route = createFileRoute("/entrar")({
   validateSearch: redirectSearch,
@@ -33,6 +35,16 @@ function Entrar() {
               setError(message);
               return;
             }
+            if (redirect.startsWith("/admin")) {
+              void claimAdmin().then(async (claimed) => {
+                if (claimed) await getBrowserSupabase().auth.refreshSession();
+                const { data } = await getBrowserSupabase().auth.getUser();
+                void navigate({ to: isAdminUser(data.user) ? "/admin" : "/admin/acesso" });
+              }).catch(() => {
+                void navigate({ to: "/admin/acesso" });
+              });
+              return;
+            }
             void navigate({ to: redirect });
           });
         }}
@@ -46,6 +58,9 @@ function Entrar() {
         {error && <p className="text-sm text-destructive">{error}</p>}
         <button className="btn-gold w-full py-4 disabled:opacity-50" disabled={pending}>{pending ? "Entrando…" : "Entrar"}</button>
       </form>
+      <p className="mt-4 text-sm text-muted-foreground">
+        <Link to="/esqueci" className="text-gold-deep underline-offset-4 hover:underline">Esqueci a senha</Link>
+      </p>
       <p className="mt-6 text-sm text-muted-foreground">
         Ainda não tem conta?{" "}
         <Link to="/cadastrar" search={{ redirect }} className="text-gold-deep underline-offset-4 hover:underline">Cadastre-se</Link>

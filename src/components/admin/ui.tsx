@@ -1,0 +1,123 @@
+import { Link, useRouterState } from "@tanstack/react-router";
+import { useRef, type ReactNode } from "react";
+import { formatPercent, getMarginTier } from "@/lib/admin/finance";
+import { formatBRL } from "@/data/mock";
+
+export const fieldClass =
+  "w-full rounded-md border border-gold/30 bg-background px-3 py-2 text-sm outline-none focus:border-gold";
+
+export function Field({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <label className="block space-y-1.5">
+      <span className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">{label}</span>
+      {children}
+    </label>
+  );
+}
+
+export function FileButton({
+  accept = "image/*",
+  onFile,
+  children = "Escolher arquivo",
+}: {
+  accept?: string;
+  onFile: (file: File) => void;
+  children?: ReactNode;
+}) {
+  const input = useRef<HTMLInputElement>(null);
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      <input
+        ref={input}
+        type="file"
+        accept={accept}
+        className="sr-only"
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          if (file) onFile(file);
+          event.target.value = "";
+        }}
+      />
+      <button type="button" className="btn-outline-gold px-4 py-2" onClick={() => input.current?.click()}>
+        {children}
+      </button>
+    </div>
+  );
+}
+
+export function MarginBadge({ margin }: { margin: number }) {
+  const tier = getMarginTier(margin);
+  const tone = tier === "high" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : tier === "medium" ? "border-amber-500/30 bg-amber-500/10 text-amber-700" : "border-rose-500/30 bg-rose-500/10 text-rose-700";
+  return <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${tone}`}>{formatPercent(margin)}</span>;
+}
+
+export function Money({ value }: { value: number }) {
+  return <span>{formatBRL(value)}</span>;
+}
+
+const links = [
+  { to: "/admin", label: "Dashboard" },
+  { to: "/admin/pedidos", label: "Pedidos" },
+  { to: "/admin/produtos", label: "Produtos" },
+  { to: "/admin/insumos", label: "Insumos" },
+  { to: "/admin/compras", label: "Compras e gastos" },
+  { to: "/admin/cupons", label: "Cupons" },
+  { to: "/admin/conteudo", label: "Conteúdo" },
+  { to: "/admin/config", label: "Configurações" },
+] as const;
+
+export function AdminShell({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  return (
+    <div className="min-h-screen bg-ivory text-cafe">
+      <aside className="fixed inset-y-0 left-0 hidden w-60 border-r border-gold/25 bg-card px-5 py-6 md:block">
+        <p className="eyebrow">JS Aromas</p>
+        <p className="mt-2 font-serif text-2xl">Painel</p>
+        <nav className="mt-8 space-y-1 text-sm">
+          {links.map((link) => {
+            const active = link.to === "/admin" ? pathname === "/admin" : pathname.startsWith(link.to);
+            return (
+              <Link
+                key={link.to}
+                to={link.to}
+                className={`block rounded-md px-3 py-2 ${active ? "bg-gold/15 text-gold-deep" : "hover:bg-nude/50"}`}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
+        </nav>
+        <Link to="/" className="mt-10 block text-xs uppercase tracking-[0.18em] text-muted-foreground hover:text-gold-deep">
+          Voltar à loja
+        </Link>
+      </aside>
+      <div className="md:pl-60">
+        <header className="flex items-center justify-between border-b border-gold/20 px-6 py-4">
+          <div>
+            <p className="eyebrow md:hidden">Painel</p>
+            <h1 className="font-serif text-3xl">{title}</h1>
+          </div>
+          {actions}
+        </header>
+        <nav className="flex gap-3 overflow-x-auto border-b border-gold/15 px-6 py-3 text-sm md:hidden">
+          {links.map((link) => (
+            <Link key={link.to} to={link.to} className="whitespace-nowrap text-gold-deep">{link.label}</Link>
+          ))}
+        </nav>
+        <main className="px-6 py-8">{children}</main>
+      </div>
+    </div>
+  );
+}
+
+export function StatusBadge({ status }: { status: string }) {
+  const map: Record<string, string> = {
+    aguardando_pagamento: "bg-amber-100 text-amber-800",
+    pago: "bg-emerald-100 text-emerald-800",
+    em_separacao: "bg-sky-100 text-sky-800",
+    enviado: "bg-indigo-100 text-indigo-800",
+    entregue: "bg-cafe/10 text-cafe",
+    cancelado: "bg-rose-100 text-rose-800",
+  };
+  return <span className={`rounded-full px-2 py-0.5 text-xs ${map[status] ?? "bg-muted"}`}>{status.replaceAll("_", " ")}</span>;
+}

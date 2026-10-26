@@ -1,68 +1,129 @@
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
 import { Field, fieldClass, ShopFrame } from "@/components/shop/frame";
 import { useAuth } from "@/components/shop/auth";
 import { useCart } from "@/components/shop/cart";
 import { formatBRL } from "@/data/mock";
-import { getBrowserSupabase } from "@/lib/supabase/browser";
+import { digitsOnly, formatCep, formatCpf, formatPhone, isValidCpf, isValidEmail } from "@/lib/brazil";
+import { fetchCep } from "@/lib/cep";
+import { previewCoupon } from "@/lib/coupon-server";
+import { checkoutTotal, type CouponQuote } from "@/lib/coupon";
+import { placeOrder } from "@/lib/orders";
+import { BRAZIL_STATES, shippingFor } from "@/lib/shipping";
+import { useSite } from "@/components/shop/site";
 
 export const Route = createFileRoute("/checkout")({
-  head: () => ({ meta: [{ title: "Checkout — JS Aromas" }] }),
+  head: () => ({ meta: [{ title: "Compra rápida — JS Aromas" }] }),
   component: Checkout,
 });
 
 function Checkout() {
   const { user, loading } = useAuth();
-  const { items, clear } = useCart();
+  const { items, ready, clear } = useCart();
   const navigate = useNavigate();
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [cpf, setCpf] = useState("");
   const [phone, setPhone] = useState("");
+  const [zip, setZip] = useState("");
   const [address, setAddress] = useState("");
+  const [number, setNumber] = useState("");
+  const [complement, setComplement] = useState("");
+  const [neighborhood, setNeighborhood] = useState("");
   const [city, setCity] = useState("");
   const [state, setState] = useState("");
-  const [zip, setZip] = useState("");
+  const [cepStatus, setCepStatus] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
+  const [couponCode, setCouponCode] = useState("");
+  const [coupon, setCoupon] = useState<CouponQuote | null>(null);
+  const { freeShippingFrom } = useSite();
 
-  useEffect(() => {
-    if (!loading && !user) void navigate({ to: "/entrar", search: { redirect: "/checkout" } });
-  }, [loading, user, navigate]);
+  const subtotal = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
+  const quote = useMemo(() => (state.length === 2 ? shippingFor(state, subtotal, freeShippingFrom) : null), [state, subtotal, freeShippingFrom]);
+  const shipping = coupon?.freeShip ? 0 : (quote?.cost ?? 0);
+  const total = checkoutTotal(subtotal, shipping, coupon?.discount ?? 0);
+  const accountEmail = user?.email ?? "";
 
-  const total = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
+  const fillCep = async (value: string) => {
+    const formatted = formatCep(value);
+    setZip(formatted);
+    if (digitsOnly(formatted).length !== 8) return;
+    setCepStatus("Buscando CEP…");
+    const found = await fetchCep({ data: formatted });
+    if (!found) {
+      setCepStatus("CEP não encontrado. Preencha o endereço.");
+      return;
+    }
+    setAddress(found.street);
+    setNeighborhood(found.neighborhood);
+    setCity(found.city);
+    setState(found.state);
+    setCepStatus(null);
+  };
 
   return (
-    <ShopFrame title="Finalizar compra">
-      {items.length === 0 ? (
+    <ShopFrame title="Compra rápida">
+      {loading || !ready ? (
+        <p className="text-sm text-muted-foreground">Carregando sua sacola…</p>
+      ) : items.length === 0 ? (
         <p className="text-sm text-muted-foreground">Sua sacola está vazia.</p>
       ) : (
         <form
           className="space-y-5"
           onSubmit={(event) => {
             event.preventDefault();
+            const mail = (accountEmail || email).trim();
+            if (!isValidEmail(mail)) {
+              setError("Informe um e-mail válido.");
+              return;
+            }
+            if (!isValidCpf(cpf)) {
+              setError("Informe um CPF válido.");
+              return;
+            }
             setPending(true);
             setError(null);
-            void getBrowserSupabase()
-              .rpc("create_order", {
-                p_customer_name: name,
-                p_phone: phone,
-                p_address_line: address,
-                p_city: city,
-                p_state: state,
-                p_zip: zip,
-                p_items: items.map((item) => ({ product_id: item.product.id, qty: item.qty })),
-              })
-              .then(({ data, error: rpcError }) => {
-                setPending(false);
-                if (rpcError || typeof data !== "string") {
-                  const message = rpcError?.message ?? "";
-                  setError(message.includes("dados") || message.includes("produto") || message.includes("sacola") ? message : "Não foi possível registrar o pedido.");
-                  return;
-                }
-                clear();
-                void navigate({ to: "/pedido/$id", params: { id: data } });
+            void placeOrder({
+              data: {
+                customer_name: name,
+                email: mail,
+                cpf,
+                phone,
+                address_line: address,
+                address_number: number,
+                complement,
+                neighborhood,
+                city,
+                state,
+                zip,
+                items: items.map((item) => ({ product_id: item.product.id, qty: item.qty })),
+                ...(couponCode.trim() ? { coupon: couponCode } : {}),
+              },
+            }).then((result) => {
+              clear();
+              if (result.token) sessionStorage.setItem(`js-aromas-order-${result.id}`, result.token);
+              void navigate({
+                to: "/pedido/$id",
+                params: { id: result.id },
+                search: { token: result.token ?? "" },
               });
+            }).catch((err: unknown) => {
+              setPending(false);
+              const message = err instanceof Error ? err.message : "";
+              setError(message.includes("estoque") ? "Algum item ficou sem estoque." : message.toLowerCase().includes("cupom") ? message : message.includes("dados") || message.includes("produto") || message.includes("indisponível") ? "Confira os dados e tente de novo." : "Não foi possível registrar o pedido.");
+            });
           }}
         >
+          <p className="text-sm text-muted-foreground">
+            Sem cadastro. Pedimos só o necessário para entregar e emitir a nota.
+            {!user && (
+              <>
+                {" "}Já tem conta?{" "}
+                <Link to="/entrar" search={{ redirect: "/checkout" }} className="text-gold-deep underline-offset-4 hover:underline">Entrar</Link>
+              </>
+            )}
+          </p>
           <ul className="space-y-3 text-sm">
             {items.map((item) => (
               <li key={item.product.id} className="flex justify-between gap-4">
@@ -71,34 +132,115 @@ function Checkout() {
               </li>
             ))}
           </ul>
-          <div className="flex justify-between font-serif text-2xl">
+          <div className="flex justify-between text-sm">
             <span>Subtotal</span>
+            <span>{formatBRL(subtotal)}</span>
+          </div>
+          <div className="flex justify-between text-sm">
+            <span>Frete</span>
+            <span>{quote ? (shipping === 0 ? "Grátis" : formatBRL(shipping)) : "Informe o CEP"}</span>
+          </div>
+          {coupon && coupon.discount > 0 && (
+            <div className="flex justify-between text-sm text-gold-deep">
+              <span>Cupom {coupon.code}</span>
+              <span>−{formatBRL(coupon.discount)}</span>
+            </div>
+          )}
+          {quote && (
+            <p className="text-xs text-muted-foreground">
+              {shipping === 0 ? "Frete grátis neste pedido. " : ""}
+              Prazo estimado: {quote.daysMin} a {quote.daysMax} dias úteis após o pagamento.
+            </p>
+          )}
+          <div className="flex justify-between font-serif text-2xl">
+            <span>Total</span>
             <span>{formatBRL(total)}</span>
           </div>
-          <p className="text-xs text-muted-foreground">{total >= 299 ? "Frete grátis neste pedido." : "O frete será calculado depois. O pagamento ainda não é cobrado aqui."}</p>
-          <Field label="Nome">
-            <input className={fieldClass} required value={name} onChange={(event) => setName(event.target.value)} />
+          <div className="flex gap-2">
+            <Field label="Cupom">
+              <input className={fieldClass} value={couponCode} onChange={(event) => setCouponCode(event.target.value.toUpperCase())} placeholder="BEMVINDA" />
+            </Field>
+            <button
+              type="button"
+              className="btn-outline-gold mt-6 px-4"
+              onClick={() => {
+                void previewCoupon({ data: { code: couponCode, subtotal } }).then(setCoupon).catch((err: unknown) => {
+                  setCoupon(null);
+                  setError(err instanceof Error ? err.message : "Cupom inválido.");
+                });
+              }}
+            >
+              Aplicar
+            </button>
+          </div>
+          <Field label="Nome completo">
+            <input className={fieldClass} required value={name} onChange={(event) => setName(event.target.value)} autoComplete="name" />
           </Field>
-          <Field label="Telefone">
-            <input className={fieldClass} required minLength={8} value={phone} onChange={(event) => setPhone(event.target.value)} />
+          <Field label="E-mail">
+            <input
+              className={fieldClass}
+              type="email"
+              required
+              value={accountEmail || email}
+              onChange={(event) => setEmail(event.target.value)}
+              autoComplete="email"
+              readOnly={Boolean(accountEmail)}
+            />
           </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label="CPF">
+              <input className={fieldClass} required inputMode="numeric" value={cpf} onChange={(event) => setCpf(formatCpf(event.target.value))} autoComplete="off" />
+            </Field>
+            <Field label="WhatsApp">
+              <input className={fieldClass} required inputMode="tel" value={phone} onChange={(event) => setPhone(formatPhone(event.target.value))} autoComplete="tel" />
+            </Field>
+          </div>
+          <Field label="CEP">
+            <input
+              className={fieldClass}
+              required
+              inputMode="numeric"
+              value={zip}
+              onChange={(event) => {
+                const next = formatCep(event.target.value);
+                setZip(next);
+                if (digitsOnly(next).length === 8) void fillCep(next);
+              }}
+              onBlur={(event) => void fillCep(event.target.value)}
+              autoComplete="postal-code"
+            />
+          </Field>
+          {cepStatus && <p className="text-xs text-muted-foreground">{cepStatus}</p>}
           <Field label="Endereço">
-            <input className={fieldClass} required value={address} onChange={(event) => setAddress(event.target.value)} />
+            <input className={fieldClass} required value={address} onChange={(event) => setAddress(event.target.value)} autoComplete="address-line1" />
           </Field>
-          <div className="grid gap-5 sm:grid-cols-[1fr_6rem_8rem]">
+          <div className="grid gap-5 sm:grid-cols-[8rem_1fr]">
+            <Field label="Número">
+              <input className={fieldClass} required value={number} onChange={(event) => setNumber(event.target.value)} autoComplete="address-line2" />
+            </Field>
+            <Field label="Complemento">
+              <input className={fieldClass} value={complement} onChange={(event) => setComplement(event.target.value)} placeholder="Apto, bloco (opcional)" />
+            </Field>
+          </div>
+          <Field label="Bairro">
+            <input className={fieldClass} required value={neighborhood} onChange={(event) => setNeighborhood(event.target.value)} />
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-[1fr_6rem]">
             <Field label="Cidade">
-              <input className={fieldClass} required value={city} onChange={(event) => setCity(event.target.value)} />
+              <input className={fieldClass} required value={city} onChange={(event) => setCity(event.target.value)} autoComplete="address-level2" />
             </Field>
             <Field label="UF">
-              <input className={fieldClass} required minLength={2} maxLength={2} value={state} onChange={(event) => setState(event.target.value.toUpperCase())} />
-            </Field>
-            <Field label="CEP">
-              <input className={fieldClass} required minLength={8} value={zip} onChange={(event) => setZip(event.target.value)} />
+              <select className={fieldClass} required value={state} onChange={(event) => setState(event.target.value)} autoComplete="address-level1">
+                <option value="">UF</option>
+                {BRAZIL_STATES.map((uf) => (
+                  <option key={uf} value={uf}>{uf}</option>
+                ))}
+              </select>
             </Field>
           </div>
           {error && <p className="text-sm text-destructive">{error}</p>}
-          <button className="btn-gold w-full py-4 disabled:opacity-50" disabled={pending || !user}>
-            {pending ? "Registrando…" : "Confirmar pedido"}
+          <button className="btn-gold w-full py-4 disabled:opacity-50" disabled={pending}>
+            {pending ? "Registrando…" : "Ir para o pagamento"}
           </button>
         </form>
       )}

@@ -1,15 +1,21 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useRef } from "react";
-import { Search, ShoppingBag, ChevronLeft, ChevronRight, Star, User } from "lucide-react";
-import { AnnouncementBar, Footer, Icon, InstagramFeed, Logo, Newsletter, Reveal } from "@/components/shop/common";
+import { ChevronLeft, ChevronRight, Star } from "lucide-react";
+import { AnnouncementBar, Footer, Icon, InstagramFeed, Logo, Newsletter, Reveal, SiteHeader } from "@/components/shop/common";
 import { ProductCard } from "@/components/shop/ProductCard";
 import { useCart } from "@/components/shop/cart";
-import { useAuth } from "@/components/shop/auth";
-import { benefits, categories, formatBRL, images, scents, testimonials, type Product } from "@/data/mock";
+import { categories, formatBRL, images, scents, type Product } from "@/data/mock";
 import { fetchProducts } from "@/lib/catalog";
+import { fetchStorefront } from "@/lib/cms";
 
 export const Route = createFileRoute("/")({
-  loader: () => fetchProducts().then((products) => ({ products })),
+  loader: async () => {
+    const [products, storefront] = await Promise.all([
+      fetchProducts().catch(() => [] as Product[]),
+      fetchStorefront(),
+    ]);
+    return { products, storefront };
+  },
   head: () => ({
     meta: [
       { title: "JS Aromas — Velas aromáticas artesanais" },
@@ -24,32 +30,6 @@ export const Route = createFileRoute("/")({
 const sparkles = Array.from({ length: 18 }, (_, i) => ({
   left: `${(i * 53) % 100}%`, top: `${(i * 37) % 90}%`, delay: `${(i % 6) * 0.7}s`, size: 3 + (i % 3) * 2,
 }));
-
-function Header() {
-  const { setOpen, count } = useCart();
-  const { user } = useAuth();
-  return (
-    <header className="sticky top-0 z-40 border-b border-gold/30 bg-background/90 backdrop-blur">
-      <div className="mx-auto grid max-w-7xl grid-cols-[minmax(0,1fr)_auto] items-center gap-4 px-6 py-3 md:grid-cols-[auto_1fr_auto]">
-        <Logo className="h-14" />
-        <nav className="hidden justify-center gap-8 text-[0.68rem] uppercase tracking-[0.25em] md:flex">
-          {["Coleções", "Velas", "Difusores", "Presentes", "Assinatura", "Sobre"].map((l) => (
-            <a key={l} href="#" className="relative transition hover:text-gold-deep after:absolute after:-bottom-1 after:left-0 after:h-px after:w-0 after:bg-gold after:transition-all hover:after:w-full">{l}</a>
-          ))}
-        </nav>
-        <div className="flex items-center gap-4 text-gold-deep">
-          <Search className="hidden h-4 w-4 sm:block" strokeWidth={1.3} />
-          <Link to={user ? "/conta" : "/entrar"} aria-label={user ? "Minha conta" : "Entrar"}>
-            <User className="h-4 w-4" strokeWidth={1.3} />
-          </Link>
-          <button onClick={() => setOpen(true)} className="relative flex items-center gap-2 rounded-full border border-gold/50 px-3 py-1.5" aria-label="Sacola">
-            <ShoppingBag className="h-4 w-4" strokeWidth={1.3} /><span className="text-xs">{count}</span>
-          </button>
-        </div>
-      </div>
-    </header>
-  );
-}
 
 function Carousel({ products }: { products: Product[] }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -84,7 +64,7 @@ function Stars({ count = 5, className = "h-4 w-4", align = "center" }: { count?:
   );
 }
 
-function Reviews() {
+function Reviews({ testimonials }: { testimonials: Array<{ name: string; city: string; text: string }> }) {
   return (
     <section className="mx-auto max-w-7xl px-6 py-20">
       <div className="mb-10 text-center">
@@ -111,13 +91,13 @@ function Reviews() {
 
 function Home() {
   const { add } = useCart();
-  const { products } = Route.useLoaderData();
+  const { products, storefront } = Route.useLoaderData();
   const signature = products.find((product) => product.id === "sandalo");
   const kit = products.find((product) => product.id === "kit");
   return (
     <div>
       <AnnouncementBar className="bg-gradient-hero text-cafe border-b border-gold/30" />
-      <Header />
+      <SiteHeader />
 
       <section className="relative overflow-hidden bg-gradient-hero">
         {sparkles.map((s, k) => (
@@ -126,11 +106,11 @@ function Home() {
         <div className="relative mx-auto grid max-w-7xl items-center gap-10 px-6 py-16 md:grid-cols-2 md:py-24">
           <Reveal className="text-center md:text-left">
             <Logo className="mx-auto h-40 md:mx-0 md:h-52" />
-            <h1 className="mt-6 text-5xl leading-[1.05] md:text-6xl">A arte de perfumar momentos</h1>
-            <p className="mx-auto mt-4 max-w-md text-muted-foreground md:mx-0">Velas de perfumaria artesanal, envoltas em ouro e afeto.</p>
+            <h1 className="mt-6 text-5xl leading-[1.05] md:text-6xl">{storefront.hero.title}</h1>
+            <p className="mx-auto mt-4 max-w-md text-muted-foreground md:mx-0">{storefront.hero.subtitle}</p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 md:justify-start">
-              <a href="#" className="btn-gold rounded-md px-8 py-4">Explorar coleção</a>
-              <a href="#" className="btn-outline-gold rounded-md px-8 py-4">Presentes</a>
+              <Link to="/colecao/$categoria" params={{ categoria: "velas" }} className="btn-gold rounded-md px-8 py-4">Explorar coleção</Link>
+              <Link to="/colecao/$categoria" params={{ categoria: "kits" }} className="btn-outline-gold rounded-md px-8 py-4">Presentes</Link>
             </div>
           </Reveal>
           <div className="relative mx-auto w-full max-w-sm">
@@ -143,10 +123,10 @@ function Home() {
       <section className="mx-auto max-w-7xl px-6 py-20">
         <div className="grid grid-cols-2 gap-4 md:grid-cols-4">
           {categories.map((c) => (
-            <a key={c.name} href="#" className="group relative block aspect-square overflow-hidden rounded-lg border border-gold/40">
+            <Link key={c.name} to="/colecao/$categoria" params={{ categoria: c.slug }} className="group relative block aspect-square overflow-hidden rounded-lg border border-gold/40">
               <img src={c.image} alt={c.name} loading="lazy" className="h-full w-full object-cover transition duration-700 group-hover:scale-110" />
               <div className="absolute inset-x-3 bottom-3 rounded-md bg-background/90 py-2 text-center eyebrow text-cafe">{c.name}</div>
-            </a>
+            </Link>
           ))}
         </div>
       </section>
@@ -169,7 +149,7 @@ function Home() {
             <div className="mt-5 h-px w-16 bg-gold" />
             <p className="mt-5 text-muted-foreground">Nossa criação mais icônica. Saída de pimenta rosa, coração de couro macio e um fundo profundo de sândalo cremoso. 60 horas de queima em vidro fosco com tampa dourada.</p>
             <div className="mt-6 font-serif text-4xl text-gold-deep">{formatBRL(signature.price)}</div>
-            <button onClick={() => add(signature)} className="btn-gold mt-8 rounded-md px-10 py-4">Adicionar à sacola</button>
+            <button type="button" disabled={signature.stock <= 0} onClick={() => add(signature)} className="btn-gold mt-8 rounded-md px-10 py-4 disabled:opacity-50">{signature.stock <= 0 ? "Esgotado" : "Adicionar à sacola"}</button>
           </Reveal>
         </div>
       </section>
@@ -179,9 +159,9 @@ function Home() {
         <div className="mb-10 text-center"><p className="eyebrow">Compre por aroma</p></div>
         <div className="flex flex-wrap justify-center gap-3">
           {scents.map((s) => (
-            <a key={s.name} href="#" className="flex items-center gap-3 rounded-full border border-gold/50 px-6 py-3 transition hover:border-gold hover:shadow-glow">
+            <Link key={s.name} to="/aroma/$scent" params={{ scent: s.slug }} className="flex items-center gap-3 rounded-full border border-gold/50 px-6 py-3 transition hover:border-gold hover:shadow-glow">
               <Icon name={s.icon} className="h-5 w-5 text-gold-deep" /><span className="font-serif text-xl">{s.name}</span>
-            </a>
+            </Link>
           ))}
         </div>
       </section>
@@ -190,7 +170,7 @@ function Home() {
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-6 md:grid-cols-[auto_1fr]">
           <Logo className="mx-auto h-44 md:h-56" />
           <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {benefits.map((b) => (
+            {storefront.benefits.map((b) => (
               <div key={b.title} className="border-l border-gold/50 pl-5">
                 <Icon name={b.icon} className="h-7 w-7 text-gold" />
                 <h3 className="mt-3 text-2xl text-gold">{b.title}</h3>
@@ -204,16 +184,16 @@ function Home() {
       <section className="mx-auto max-w-7xl px-6 py-20">
         <div className="grid items-center gap-10 rounded-lg border border-gold/40 bg-gradient-hero p-6 md:grid-cols-2 md:p-12">
           <div>
-            <p className="eyebrow">Kits presente</p>
-            <h2 className="mt-3 text-4xl md:text-5xl">Presentes que ficam na memória</h2>
-            <p className="mt-4 text-muted-foreground">Caixas rígidas com acabamento dourado, cartão escrito à mão e embalagem perfumada.</p>
-            <button onClick={() => kit && add(kit)} disabled={!kit} className="btn-gold mt-8 rounded-md px-10 py-4">Escolher kit{kit ? ` · ${formatBRL(kit.price)}` : ""}</button>
+            <p className="eyebrow">{storefront.kits.title}</p>
+            <h2 className="mt-3 text-4xl md:text-5xl">{storefront.kits.description}</h2>
+            <p className="mt-4 text-muted-foreground">{storefront.kits.body}</p>
+            <Link to="/colecao/$categoria" params={{ categoria: "kits" }} className="btn-gold mt-8 inline-block rounded-md px-10 py-4">Escolher kit{kit ? ` · ${formatBRL(kit.price)}` : ""}</Link>
           </div>
           <img src={images.p4} alt="Kit presente" loading="lazy" className="aspect-[4/3] w-full rounded-md object-cover" />
         </div>
       </section>
 
-      <Reviews />
+      <Reviews testimonials={storefront.testimonials} />
       <div className="gold-line mx-auto max-w-5xl" />
       <section className="px-6 py-20"><Newsletter /></section>
       <section className="mx-auto max-w-7xl px-6 pb-20"><InstagramFeed rounded="rounded-md" /></section>

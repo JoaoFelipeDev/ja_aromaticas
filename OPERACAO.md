@@ -1,0 +1,60 @@
+# Operação da loja
+
+O dia a dia da JS Aromas é no painel **`/admin`**. O [Studio](https://supabase.com/dashboard/project/yrwprbspumdhmuxkooaa) vira exceção (Auth, backups, webhooks).
+
+## Primeiro acesso
+
+1. Entre com a conta da dona da loja.
+2. Abra `/admin`. Se ainda não existe administrador, use **Reivindicar painel** em `/admin/acesso`.
+3. O papel fica em `app_metadata.role = admin` (nunca no cadastro público). Depois do primeiro, quem já é admin marca outro no SQL:
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"role":"admin"}'::jsonb
+where email = 'dona@jsaromas.com.br';
+```
+
+A sessão precisa ser renovada depois dessa marcação.
+
+## Painel
+
+| Página | Uso |
+| --- | --- |
+| `/admin` | Receita, custo, lucro, gastos, estoque investido e alertas |
+| `/admin/pedidos` | Status, rastreio, cancelamento (estoque volta sozinho) |
+| `/admin/produtos` | Catálogo, fotos no bucket `produtos`, estoque e custo |
+| `/admin/insumos` | Insumos, ficha técnica e produção de lote |
+| `/admin/compras` | Compra de insumo (atualiza custo/estoque) e gastos gerais |
+| `/admin/cupons` | Percentual, valor fixo ou frete grátis |
+| `/admin/conteudo` | Textos das páginas, benefícios, depoimentos |
+| `/admin/config` | Empresa, hero, frete grátis, taxa MP, tabela por UF |
+
+## Estoque
+
+- Venda baixa estoque do produto e grava `stock_moves`.
+- Cancelamento devolve estoque.
+- **Produzir lote** baixa insumos da ficha, soma o estoque da vela e atualiza o custo de produção.
+- Ajuste manual no produto exige motivo.
+
+## Pedidos e e-mail de envio
+
+No painel, ao marcar **enviado** com rastreio, o e-mail sai direto. O webhook `x-loja-secret` em `/api/loja/pedido` continua opcional.
+
+Status: `aguardando_pagamento` → `pago` → `em_separacao` → `enviado` → `entregue`.
+
+## Pagamento
+
+No Mercado Pago (Sua integração):
+
+1. Access token de produção (ou teste) em `MP_ACCESS_TOKEN`.
+2. Webhook de pagamentos: `https://SEU-DOMINIO/api/mercadopago/webhook`.
+3. Segredo da assinatura em `MP_WEBHOOK_SECRET`.
+4. URLs de retorno: `/pedido/{id}`.
+
+## Backups
+
+No projeto, ligue **Backups** do plano. Exporte `orders` e `order_items` periodicamente.
+
+## E-mail de cadastro
+
+Em **Authentication → SMTP**, configure um remetente próprio. Mantenha a confirmação de e-mail ligada.

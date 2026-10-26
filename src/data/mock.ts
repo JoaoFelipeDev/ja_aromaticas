@@ -19,21 +19,26 @@ export type Product = {
   rating: number;
   image: string;
   hoverImage: string;
+  stock: number;
+  category: "velas" | "difusores" | "home-spray" | "kits";
+  scent?: "florais" | "amadeirados" | "citricos" | "gourmand" | "frescos";
+  description: string;
+  burnHours?: number;
 };
 
 export const scents = [
-  { name: "Florais", desc: "Delicados e românticos", icon: "Flower2" },
-  { name: "Amadeirados", desc: "Profundos e acolhedores", icon: "Trees" },
-  { name: "Cítricos", desc: "Vibrantes e luminosos", icon: "Citrus" },
-  { name: "Gourmand", desc: "Doces e envolventes", icon: "Cookie" },
-  { name: "Frescos", desc: "Leves e revigorantes", icon: "Wind" },
+  { name: "Florais", slug: "florais", desc: "Delicados e românticos", icon: "Flower2" },
+  { name: "Amadeirados", slug: "amadeirados", desc: "Profundos e acolhedores", icon: "Trees" },
+  { name: "Cítricos", slug: "citricos", desc: "Vibrantes e luminosos", icon: "Citrus" },
+  { name: "Gourmand", slug: "gourmand", desc: "Doces e envolventes", icon: "Cookie" },
+  { name: "Frescos", slug: "frescos", desc: "Leves e revigorantes", icon: "Wind" },
 ] as const;
 
 export const categories = [
-  { name: "Velas", image: p1 },
-  { name: "Difusores", image: p3 },
-  { name: "Home Spray", image: p5 },
-  { name: "Kits Presente", image: p4 },
+  { name: "Velas", slug: "velas", image: p1 },
+  { name: "Difusores", slug: "difusores", image: p3 },
+  { name: "Home Spray", slug: "home-spray", image: p5 },
+  { name: "Kits Presente", slug: "kits", image: p4 },
 ];
 
 export const benefits = [

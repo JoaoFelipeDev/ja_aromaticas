@@ -1,14 +1,10 @@
-User-agent: Googlebot
-Allow: /
-
-User-agent: Bingbot
-Allow: /
-
-User-agent: Twitterbot
-Allow: /
-
-User-agent: facebookexternalhit
-Allow: /
-
 User-agent: *
 Allow: /
+Disallow: /conta
+Disallow: /checkout
+Disallow: /entrar
+Disallow: /cadastrar
+Disallow: /pedido/
+Disallow: /admin
+
+Sitemap: https://ja-aromaticas.vercel.app/sitemap.xml
