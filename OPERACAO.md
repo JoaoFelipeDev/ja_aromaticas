@@ -22,12 +22,19 @@ A sessão precisa ser renovada depois dessa marcação.
 | --- | --- |
 | `/admin` | Receita, custo, lucro, gastos, estoque investido e alertas |
 | `/admin/pedidos` | Status, rastreio, cancelamento (estoque volta sozinho) |
+| `/admin/orcamentos` | Empresas que falam fora do site: itens, preço especial, envio e conversão em pedido |
 | `/admin/produtos` | Catálogo, fotos no bucket `produtos`, estoque e custo |
 | `/admin/insumos` | Insumos, ficha técnica e produção de lote |
-| `/admin/compras` | Compra de insumo (atualiza custo/estoque) e gastos gerais |
+| `/admin/compras` | Compra de insumo (cera, vidro) e gastos gerais (impressora, guilhotina, anúncio) |
 | `/admin/cupons` | Percentual, valor fixo ou frete grátis |
 | `/admin/conteudo` | Textos das páginas, benefícios, depoimentos |
 | `/admin/config` | Empresa, hero, frete grátis, taxa MP, tabela por UF |
+
+## Compras vs gastos
+
+- **Insumo:** cera, essência, pavio, vidro. Cadastre em Insumos e lance a nota em Compras de insumos.
+- **Gasto:** impressora, guilhotina, anúncio, taxa do cartão. Aba Gastos gerais, categoria equipamento / marketing / taxas.
+- **Produto:** o que vai à vitrine. Não use Produtos para lançar máquina da loja.
 
 ## Estoque
 
@@ -41,6 +48,10 @@ A sessão precisa ser renovada depois dessa marcação.
 No painel, ao marcar **enviado** com rastreio, o e-mail sai direto. O webhook `x-loja-secret` em `/api/loja/pedido` continua opcional.
 
 Status: `aguardando_pagamento` → `pago` → `em_separacao` → `enviado` → `entregue`.
+
+## Orçamentos B2B
+
+Empresa que chega por WhatsApp, e-mail ou visita: abra **Orçamentos**, monte os itens com preço especial, envie o e-mail e, se aceitarem, **Gerar pedido e pagamento**. Isso baixa estoque e cria o link do Mercado Pago. CPF ou CNPJ, endereço e ao menos um produto do catálogo são obrigatórios para converter.
 
 ## Pagamento
 

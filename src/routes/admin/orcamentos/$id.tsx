@@ -1,0 +1,348 @@
+import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
+import { useMemo, useState } from "react";
+import { AdminShell, Field, StatusBadge, fieldClass } from "@/components/admin/ui";
+import { convertQuote, loadQuote, saveQuote, setQuoteStatus, type QuoteInput } from "@/lib/admin/api";
+import { quoteStatusLabel, quoteTotals, type QuoteItemInput } from "@/lib/admin/quote";
+import type { Quote } from "@/lib/admin/types";
+import { formatBRL } from "@/data/mock";
+import { digitsOnly, formatCep, formatCpfCnpj, formatPhone } from "@/lib/brazil";
+import { fetchCep } from "@/lib/cep";
+import { BRAZIL_STATES, SHIPPING_CARRIERS, isCarrierId, shippingForCarrier, type CarrierId } from "@/lib/shipping";
+
+export const Route = createFileRoute("/admin/orcamentos/$id")({
+  loader: ({ params }) => loadQuote({ data: params.id }),
+  head: () => ({ meta: [{ title: "Orçamento — Admin JS Aromas" }] }),
+  component: Orcamento,
+});
+
+function toInput(quote: Quote): QuoteInput {
+  return {
+    id: quote.id,
+    company_name: quote.company_name,
+    contact_name: quote.contact_name,
+    email: quote.email,
+    phone: quote.phone,
+    cnpj: quote.cnpj,
+    address_line: quote.address_line,
+    address_number: quote.address_number,
+    complement: quote.complement ?? "",
+    neighborhood: quote.neighborhood,
+    city: quote.city,
+    state: quote.state,
+    zip: quote.zip,
+    note: quote.note ?? "",
+    shipping_cost: quote.shipping_cost,
+    shipping_carrier: quote.shipping_carrier,
+    discount: quote.discount,
+    valid_until: quote.valid_until,
+    items: quote.quote_items.map((item) => ({
+      product_id: item.product_id ?? "",
+      name: item.name,
+      unit_price: item.unit_price,
+      qty: item.qty,
+    })),
+  };
+}
+
+function carrierIdOf(value: string | null): CarrierId | "" {
+  if (!value) return "";
+  if (isCarrierId(value)) return value;
+  return SHIPPING_CARRIERS.find((item) => item.name === value)?.id ?? "";
+}
+
+function Orcamento() {
+  const { quote, products } = Route.useLoaderData();
+  const router = useRouter();
+  const [form, setForm] = useState<QuoteInput | null>(quote ? toInput(quote) : null);
+  const [status, setStatus] = useState(quote?.status ?? "rascunho");
+  const [orderId, setOrderId] = useState(quote?.order_id ?? null);
+  const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
+  const [pick, setPick] = useState("");
+  const [cepStatus, setCepStatus] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
+  const [pending, setPending] = useState(false);
+  const locked = status === "convertido" || status === "recusado";
+  const totals = useMemo(
+    () => quoteTotals(form?.items ?? [], form?.shipping_cost ?? 0, form?.discount ?? 0),
+    [form?.items, form?.shipping_cost, form?.discount],
+  );
+  const carrier = carrierIdOf(form?.shipping_carrier ?? null);
+  const shippingOptions = form?.state.length === 2
+    ? SHIPPING_CARRIERS.map((item) => shippingForCarrier(item.id, form.state, totals.subtotal))
+    : [];
+
+  if (!quote || !form) {
+    return (
+      <AdminShell title="Orçamento">
+        <p>Orçamento não encontrado.</p>
+      </AdminShell>
+    );
+  }
+
+  const patch = (partial: Partial<QuoteInput>) => setForm({ ...form, ...partial });
+
+  const persist = () => saveQuote({ data: { ...form, items: form.items.filter((item) => item.product_id && item.qty > 0) } });
+
+  const act = async (next: Quote["status"]) => {
+    setPending(true);
+    setMessage(null);
+    try {
+      if (!locked) await persist();
+      await setQuoteStatus({ data: { id: quote.id, status: next } });
+      setStatus(next);
+      setMessage(next === "enviado" ? "Orçamento enviado por e-mail." : `Status: ${quoteStatusLabel[next]}.`);
+      await router.invalidate();
+    } catch (err: unknown) {
+      setMessage(err instanceof Error ? err.message : "Não atualizou.");
+    } finally {
+      setPending(false);
+    }
+  };
+
+  return (
+    <AdminShell
+      title={form.company_name || "Novo orçamento"}
+      actions={<StatusBadge status={status} />}
+    >
+      <p className="mb-6"><Link to="/admin/orcamentos" className="text-sm text-gold-deep">← Orçamentos</Link></p>
+      <form
+        className="grid gap-8 lg:grid-cols-[1fr_20rem]"
+        onSubmit={(event) => {
+          event.preventDefault();
+          setPending(true);
+          void persist()
+            .then(() => setMessage("Orçamento salvo."))
+            .catch((err: unknown) => setMessage(err instanceof Error ? err.message : "Não salvou."))
+            .finally(() => setPending(false));
+        }}
+      >
+        <div className="space-y-8">
+          <section className="grid gap-3 md:grid-cols-2">
+            <Field label="Empresa"><input className={fieldClass} required disabled={locked} value={form.company_name} onChange={(event) => patch({ company_name: event.target.value })} /></Field>
+            <Field label="Contato"><input className={fieldClass} disabled={locked} value={form.contact_name} onChange={(event) => patch({ contact_name: event.target.value })} /></Field>
+            <Field label="E-mail"><input className={fieldClass} type="email" required disabled={locked} value={form.email} onChange={(event) => patch({ email: event.target.value })} /></Field>
+            <Field label="WhatsApp"><input className={fieldClass} disabled={locked} value={formatPhone(form.phone)} onChange={(event) => patch({ phone: digitsOnly(event.target.value) })} /></Field>
+            <Field label="CNPJ ou CPF"><input className={fieldClass} disabled={locked} value={formatCpfCnpj(form.cnpj)} onChange={(event) => patch({ cnpj: digitsOnly(event.target.value) })} /></Field>
+            <Field label="Validade"><input className={fieldClass} type="date" disabled={locked} value={form.valid_until ?? ""} onChange={(event) => patch({ valid_until: event.target.value || null })} /></Field>
+          </section>
+          <section className="grid gap-3 md:grid-cols-2">
+            <Field label="CEP">
+              <input
+                className={fieldClass}
+                disabled={locked}
+                value={formatCep(form.zip)}
+                onChange={(event) => patch({ zip: digitsOnly(event.target.value) })}
+                onBlur={() => {
+                  if (digitsOnly(form.zip).length !== 8) return;
+                  void fetchCep({ data: form.zip }).then((found) => {
+                    if (!found) {
+                      setCepStatus("CEP não encontrado. Preencha o endereço.");
+                      return;
+                    }
+                    patch({
+                      address_line: found.street || form.address_line,
+                      neighborhood: found.neighborhood || form.neighborhood,
+                      city: found.city,
+                      state: found.state,
+                    });
+                    setCepStatus(null);
+                  });
+                }}
+              />
+            </Field>
+            <Field label="UF">
+              <select
+                className={fieldClass}
+                disabled={locked}
+                value={form.state}
+                onChange={(event) => patch({ state: event.target.value })}
+              >
+                <option value="">Selecione</option>
+                {BRAZIL_STATES.map((uf) => <option key={uf} value={uf}>{uf}</option>)}
+              </select>
+            </Field>
+            <Field label="Endereço"><input className={fieldClass} disabled={locked} value={form.address_line} onChange={(event) => patch({ address_line: event.target.value })} /></Field>
+            <Field label="Número"><input className={fieldClass} disabled={locked} value={form.address_number} onChange={(event) => patch({ address_number: event.target.value })} /></Field>
+            <Field label="Complemento"><input className={fieldClass} disabled={locked} value={form.complement} onChange={(event) => patch({ complement: event.target.value })} /></Field>
+            <Field label="Bairro"><input className={fieldClass} disabled={locked} value={form.neighborhood} onChange={(event) => patch({ neighborhood: event.target.value })} /></Field>
+            <Field label="Cidade"><input className={fieldClass} disabled={locked} value={form.city} onChange={(event) => patch({ city: event.target.value })} /></Field>
+            {cepStatus && <p className="md:col-span-2 text-sm text-muted-foreground">{cepStatus}</p>}
+          </section>
+          <section>
+            <p className="eyebrow mb-3">Itens</p>
+            {!locked && (
+              <div className="mb-4 flex gap-2">
+                <select className={fieldClass} value={pick} onChange={(event) => setPick(event.target.value)}>
+                  <option value="">Adicionar do catálogo</option>
+                  {products.filter((product) => product.active).map((product) => (
+                    <option key={product.id} value={product.id}>{product.name} · {formatBRL(product.price)}</option>
+                  ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn-outline-gold px-4"
+                  onClick={() => {
+                    const product = products.find((item) => item.id === pick);
+                    if (!product) return;
+                    const existing = form.items.find((item) => item.product_id === product.id);
+                    const items: QuoteItemInput[] = existing
+                      ? form.items.map((item) => item.product_id === product.id ? { ...item, qty: item.qty + 1 } : item)
+                      : [...form.items, { product_id: product.id, name: product.name, unit_price: product.price, qty: 1 }];
+                    patch({ items });
+                    setPick("");
+                  }}
+                >
+                  Adicionar
+                </button>
+              </div>
+            )}
+            <ul className="space-y-3">
+              {form.items.map((item, index) => (
+                <li key={`${item.product_id}-${index}`} className="grid items-end gap-2 rounded-lg border border-gold/20 p-3 md:grid-cols-[1fr_6rem_7rem_auto]">
+                  <p className="text-sm">{item.name}</p>
+                  <Field label="Qtd">
+                    <input
+                      className={fieldClass}
+                      type="number"
+                      min={1}
+                      disabled={locked}
+                      value={item.qty}
+                      onChange={(event) => {
+                        const qty = Math.max(1, Number(event.target.value) || 1);
+                        patch({ items: form.items.map((row, i) => i === index ? { ...row, qty } : row) });
+                      }}
+                    />
+                  </Field>
+                  <Field label="Preço">
+                    <input
+                      className={fieldClass}
+                      type="number"
+                      min={0}
+                      disabled={locked}
+                      value={item.unit_price}
+                      onChange={(event) => {
+                        const unit_price = Math.max(0, Number(event.target.value) || 0);
+                        patch({ items: form.items.map((row, i) => i === index ? { ...row, unit_price } : row) });
+                      }}
+                    />
+                  </Field>
+                  {!locked && (
+                    <button type="button" className="mb-2 text-sm text-rose-700" onClick={() => patch({ items: form.items.filter((_, i) => i !== index) })}>
+                      Tirar
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+            {form.items.length === 0 && <p className="text-sm text-muted-foreground">Inclua produtos do catálogo. O preço pode ser especial para a empresa.</p>}
+          </section>
+          <Field label="Observação">
+            <textarea className={fieldClass} rows={3} disabled={locked} value={form.note} onChange={(event) => patch({ note: event.target.value })} />
+          </Field>
+        </div>
+        <aside className="space-y-4 rounded-lg border border-gold/20 p-4 h-fit">
+          <p className="eyebrow">Valores</p>
+          <div className="space-y-2">
+            {shippingOptions.map((option) => (
+              <label key={option.id} className="flex cursor-pointer items-start gap-2 text-sm">
+                <input
+                  type="radio"
+                  name="carrier"
+                  disabled={locked}
+                  checked={carrier === option.id}
+                  onChange={() => patch({
+                    shipping_carrier: SHIPPING_CARRIERS.find((item) => item.id === option.id)?.name ?? option.id,
+                    shipping_cost: option.cost,
+                  })}
+                />
+                <span>
+                  {option.name} · {option.free ? "grátis" : formatBRL(option.cost)}
+                  <span className="block text-xs text-muted-foreground">{option.daysMin} a {option.daysMax} dias</span>
+                </span>
+              </label>
+            ))}
+            {form.state.length !== 2 && <p className="text-xs text-muted-foreground">Informe a UF para sugerir o frete.</p>}
+          </div>
+          <Field label="Frete (R$)">
+            <input
+              className={fieldClass}
+              type="number"
+              min={0}
+              disabled={locked}
+              value={form.shipping_cost}
+              onChange={(event) => patch({ shipping_cost: Math.max(0, Number(event.target.value) || 0) })}
+            />
+          </Field>
+          <Field label="Desconto (R$)">
+            <input
+              className={fieldClass}
+              type="number"
+              min={0}
+              disabled={locked}
+              value={form.discount}
+              onChange={(event) => patch({ discount: Math.max(0, Number(event.target.value) || 0) })}
+            />
+          </Field>
+          <p className="text-sm">Subtotal {formatBRL(totals.subtotal)}</p>
+          <p className="font-serif text-2xl">Total {formatBRL(totals.total)}</p>
+          {!locked && (
+            <button className="btn-gold w-full py-3 disabled:opacity-50" disabled={pending}>
+              {pending ? "Salvando…" : "Salvar"}
+            </button>
+          )}
+          <div className="flex flex-col gap-2">
+            {status === "rascunho" && (
+              <button type="button" className="btn-outline-gold py-2 disabled:opacity-50" disabled={pending} onClick={() => void act("enviado")}>
+                Enviar orçamento
+              </button>
+            )}
+            {status === "enviado" && (
+              <button type="button" className="btn-outline-gold py-2 disabled:opacity-50" disabled={pending} onClick={() => void act("aceito")}>
+                Marcar aceito
+              </button>
+            )}
+            {(status === "enviado" || status === "aceito") && (
+              <button
+                type="button"
+                className="btn-gold py-2 disabled:opacity-50"
+                disabled={pending}
+                onClick={() => {
+                  setPending(true);
+                  setMessage(null);
+                  void persist()
+                    .then(() => convertQuote({ data: quote.id }))
+                    .then((result) => {
+                      setStatus("convertido");
+                      setOrderId(result.orderId);
+                      setPaymentUrl(result.paymentUrl);
+                      setMessage("Pedido gerado. O estoque já baixou.");
+                    })
+                    .catch((err: unknown) => setMessage(err instanceof Error ? err.message : "Não converteu."))
+                    .finally(() => setPending(false));
+                }}
+              >
+                Gerar pedido e pagamento
+              </button>
+            )}
+            {(status === "rascunho" || status === "enviado" || status === "aceito") && (
+              <button type="button" className="text-sm text-rose-700" disabled={pending} onClick={() => void act("recusado")}>
+                Recusar
+              </button>
+            )}
+          </div>
+          {orderId && (
+            <p className="text-sm">
+              Pedido: <Link to="/admin/pedidos/$id" params={{ id: orderId }} className="text-gold-deep">abrir</Link>
+            </p>
+          )}
+          {paymentUrl && (
+            <p className="text-sm">
+              <a href={paymentUrl} className="text-gold-deep" target="_blank" rel="noreferrer">Link de pagamento</a>
+            </p>
+          )}
+        </aside>
+      </form>
+      {message && <p className="mt-4 text-sm">{message}</p>}
+    </AdminShell>
+  );
+}

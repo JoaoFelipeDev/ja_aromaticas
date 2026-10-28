@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AdminShell, Field, MarginBadge, Money, fieldClass } from "@/components/admin/ui";
 import { loadAdminProducts, loadRecipes, loadSupplies, produceBatch, saveRecipe, saveSupply, type SupplyInput } from "@/lib/admin/api";
@@ -47,6 +47,10 @@ function Insumos() {
 
   return (
     <AdminShell title="Insumos e fichas" actions={<button type="button" className="btn-gold px-4 py-2" onClick={() => setEditing({ ...emptySupply })}>Novo insumo</button>}>
+      <p className="mb-8 max-w-2xl text-sm text-muted-foreground">
+        Insumo é matéria-prima da vela: cera, essência, pavio, vidro. Impressora, guilhotina e anúncio não entram aqui — lance em{" "}
+        <Link to="/admin/compras" search={{ aba: "gastos" }} className="text-gold-deep">Gastos gerais</Link>.
+      </p>
       <div className="grid gap-10 lg:grid-cols-2">
         <section>
           <h2 className="font-serif text-2xl">Insumos</h2>

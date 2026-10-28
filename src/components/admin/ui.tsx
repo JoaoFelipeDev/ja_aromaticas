@@ -1,7 +1,9 @@
 import { Link, useRouterState } from "@tanstack/react-router";
 import { useRef, type ReactNode } from "react";
 import { formatPercent, getMarginTier } from "@/lib/admin/finance";
+import { quoteStatusLabel, type QuoteStatus } from "@/lib/admin/quote";
 import { formatBRL } from "@/data/mock";
+import { orderStatusLabel } from "@/lib/site";
 
 export const fieldClass =
   "w-full rounded-md border border-gold/30 bg-background px-3 py-2 text-sm outline-none focus:border-gold";
@@ -58,6 +60,7 @@ export function Money({ value }: { value: number }) {
 const links = [
   { to: "/admin", label: "Dashboard" },
   { to: "/admin/pedidos", label: "Pedidos" },
+  { to: "/admin/orcamentos", label: "Orçamentos" },
   { to: "/admin/produtos", label: "Produtos" },
   { to: "/admin/insumos", label: "Insumos" },
   { to: "/admin/compras", label: "Compras e gastos" },
@@ -118,6 +121,10 @@ export function StatusBadge({ status }: { status: string }) {
     enviado: "bg-indigo-100 text-indigo-800",
     entregue: "bg-cafe/10 text-cafe",
     cancelado: "bg-rose-100 text-rose-800",
+    rascunho: "bg-muted text-cafe",
+    aceito: "bg-emerald-100 text-emerald-800",
+    convertido: "bg-gold/20 text-gold-deep",
+    recusado: "bg-rose-100 text-rose-800",
   };
-  return <span className={`rounded-full px-2 py-0.5 text-xs ${map[status] ?? "bg-muted"}`}>{status.replaceAll("_", " ")}</span>;
+  return <span className={`rounded-full px-2 py-0.5 text-xs ${map[status] ?? "bg-muted"}`}>{quoteStatusLabel[status as QuoteStatus] ?? orderStatusLabel[status] ?? status.replaceAll("_", " ")}</span>;
 }

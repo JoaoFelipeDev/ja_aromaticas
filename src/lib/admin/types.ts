@@ -129,6 +129,43 @@ export type ShippingRate = {
   days_max: number;
 };
 
+export type QuoteItem = {
+  id: string;
+  quote_id: string;
+  product_id: string | null;
+  name: string;
+  unit_price: number;
+  qty: number;
+  sort_order: number;
+};
+
+export type Quote = {
+  id: string;
+  status: "rascunho" | "enviado" | "aceito" | "convertido" | "recusado";
+  company_name: string;
+  contact_name: string;
+  email: string;
+  phone: string;
+  cnpj: string;
+  address_line: string;
+  address_number: string;
+  complement: string | null;
+  neighborhood: string;
+  city: string;
+  state: string;
+  zip: string;
+  note: string | null;
+  shipping_cost: number;
+  shipping_carrier: string | null;
+  discount: number;
+  subtotal: number;
+  total: number;
+  valid_until: string | null;
+  order_id: string | null;
+  created_at: string;
+  quote_items: QuoteItem[];
+};
+
 export type CompanySettings = {
   name: string;
   legalName: string;

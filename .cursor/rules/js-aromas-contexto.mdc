@@ -31,7 +31,7 @@ Loja de velas aromáticas artesanais. A vitrine oficial é a **Boutique Dourada*
 | `/checkout` | Endereço, frete e pedido |
 | `/pedido/$id` | Pagamento e status |
 | `/sobre` `/contato` `/privacidade` `/termos` `/trocas` `/prazos` `/cuidados` | Conteúdo |
-| `/admin` | Painel: dashboard, pedidos, produtos, insumos, compras, cupons, conteúdo |
+| `/admin` | Painel: dashboard, pedidos, orçamentos, produtos, insumos, compras, cupons, conteúdo |
 
 ## Onde mexer
 

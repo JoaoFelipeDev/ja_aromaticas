@@ -12,9 +12,14 @@ import type {
   ShippingRate,
   SiteContent,
   Supply,
+  Quote,
   Testimonial,
 } from "@/lib/admin/types";
+import { quoteTotals, type QuoteItemInput } from "@/lib/admin/quote";
+import { sendOrderReceived, sendQuoteSent } from "@/lib/email";
+import { createCheckoutPreference } from "@/lib/mercadopago";
 import { notifyOrderUpdated } from "@/lib/orders";
+import { digitsOnly, isValidEmail } from "@/lib/brazil";
 import { company as fallbackCompany } from "@/lib/site";
 
 const productSelect =
@@ -435,4 +440,180 @@ export const loadDashboard = createServerFn({ method: "POST" })
       lowSupplies: (supplies ?? []).filter((row) => Number(row.stock_quantity) <= Number(row.min_stock)).map((row) => ({ id: row.id as string, name: row.name as string, stock: Number(row.stock_quantity) })),
       waiting: (orders ?? []).filter((order) => order.status === "pago").length,
     };
+  });
+
+const quoteSelect = "*, quote_items(*)";
+
+export type QuoteInput = {
+  id: string;
+  company_name: string;
+  contact_name: string;
+  email: string;
+  phone: string;
+  cnpj: string;
+  address_line: string;
+  address_number: string;
+  complement: string;
+  neighborhood: string;
+  city: string;
+  state: string;
+  zip: string;
+  note: string;
+  shipping_cost: number;
+  shipping_carrier: string | null;
+  discount: number;
+  valid_until: string | null;
+  items: QuoteItemInput[];
+};
+
+export const loadQuotes = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase.from("quotes").select(quoteSelect).order("created_at", { ascending: false });
+  if (error) throw new Error(error.message);
+  return ((data ?? []) as Quote[]).map((quote) => ({ ...quote, quote_items: quote.quote_items ?? [] }));
+});
+
+export const loadQuote = createServerFn({ method: "GET" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const [{ data, error }, { data: products, error: productError }] = await Promise.all([
+      supabase.from("quotes").select(quoteSelect).eq("id", id).maybeSingle(),
+      supabase.from("products").select(productSelect).order("sort_order"),
+    ]);
+    if (error) throw new Error(error.message);
+    if (productError) throw new Error(productError.message);
+    return {
+      quote: data ? { ...(data as Quote), quote_items: (data as Quote).quote_items ?? [] } : null,
+      products: (products ?? []) as AdminProduct[],
+    };
+  });
+
+export const createQuote = createServerFn({ method: "POST" }).handler(async () => {
+  const { supabase } = await requireAdmin();
+  const validUntil = new Date();
+  validUntil.setDate(validUntil.getDate() + 15);
+  const { data, error } = await supabase.from("quotes").insert({
+    company_name: "",
+    valid_until: validUntil.toISOString().slice(0, 10),
+  }).select("id").single();
+  if (error || !data) throw new Error(error?.message ?? "Não criou o orçamento.");
+  return data.id as string;
+});
+
+export const saveQuote = createServerFn({ method: "POST" })
+  .validator((input: QuoteInput) => input)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    const { data: current, error: currentError } = await supabase.from("quotes").select("id, status").eq("id", data.id).single();
+    if (currentError || !current) throw new Error(currentError?.message ?? "Orçamento não encontrado.");
+    if (current.status === "convertido" || current.status === "recusado") {
+      throw new Error("Este orçamento não pode mais ser editado.");
+    }
+    const items = data.items
+      .filter((item) => item.product_id && item.qty > 0)
+      .map((item) => ({ ...item, qty: Math.max(1, Math.round(item.qty)), unit_price: Math.max(0, Math.round(item.unit_price)) }));
+    const totals = quoteTotals(items, data.shipping_cost, data.discount);
+    const { error } = await supabase.from("quotes").update({
+      company_name: data.company_name.trim(),
+      contact_name: data.contact_name.trim(),
+      email: data.email.trim().toLowerCase(),
+      phone: digitsOnly(data.phone),
+      cnpj: digitsOnly(data.cnpj),
+      address_line: data.address_line.trim(),
+      address_number: data.address_number.trim(),
+      complement: data.complement.trim() || null,
+      neighborhood: data.neighborhood.trim(),
+      city: data.city.trim(),
+      state: data.state.trim().toUpperCase(),
+      zip: digitsOnly(data.zip),
+      note: data.note.trim() || null,
+      shipping_cost: Math.max(0, Math.round(data.shipping_cost)),
+      shipping_carrier: data.shipping_carrier,
+      discount: Math.max(0, Math.round(data.discount)),
+      valid_until: data.valid_until,
+      subtotal: totals.subtotal,
+      total: totals.total,
+      updated_at: new Date().toISOString(),
+    }).eq("id", data.id);
+    if (error) throw new Error(error.message);
+    const { error: clearError } = await supabase.from("quote_items").delete().eq("quote_id", data.id);
+    if (clearError) throw new Error(clearError.message);
+    if (items.length) {
+      const { error: itemError } = await supabase.from("quote_items").insert(
+        items.map((item, index) => ({
+          quote_id: data.id,
+          product_id: item.product_id,
+          name: item.name,
+          unit_price: item.unit_price,
+          qty: item.qty,
+          sort_order: index,
+        })),
+      );
+      if (itemError) throw new Error(itemError.message);
+    }
+    return true;
+  });
+
+export const setQuoteStatus = createServerFn({ method: "POST" })
+  .validator((input: { id: string; status: Quote["status"] }) => input)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    const { data: quote, error } = await supabase.from("quotes").select(quoteSelect).eq("id", data.id).single();
+    if (error || !quote) throw new Error(error?.message ?? "Orçamento não encontrado.");
+    const current = quote as Quote;
+    if (current.status === "convertido") throw new Error("Orçamento já virou pedido.");
+    if (data.status === "enviado") {
+      if (!current.company_name.trim() || !isValidEmail(current.email) || !(current.quote_items ?? []).length) {
+        throw new Error("Preencha empresa, e-mail e ao menos um item antes de enviar.");
+      }
+    }
+    const { error: updateError } = await supabase.from("quotes").update({ status: data.status, updated_at: new Date().toISOString() }).eq("id", data.id);
+    if (updateError) throw new Error(updateError.message);
+    if (data.status === "enviado") {
+      await sendQuoteSent({ ...current, quote_items: current.quote_items ?? [] });
+    }
+    return true;
+  });
+
+export const convertQuote = createServerFn({ method: "POST" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const { data: orderId, error } = await supabase.rpc("convert_quote", { p_quote_id: id });
+    if (error || typeof orderId !== "string") throw new Error(error?.message ?? "Não converteu o orçamento.");
+    const { data: order } = await supabase.from("orders").select(`${orderSelect}, access_token`).eq("id", orderId).single();
+    const items = ((order?.order_items as { name: string; qty: number; unit_price: number }[] | null) ?? []).map((item) => ({
+      title: item.name,
+      quantity: item.qty,
+      unit_price: item.unit_price,
+    }));
+    if ((order?.shipping_cost ?? 0) > 0) {
+      items.push({ title: "Frete", quantity: 1, unit_price: order?.shipping_cost ?? 0 });
+    }
+    const doc = digitsOnly((order as { cpf?: string } | null)?.cpf ?? "");
+    const accessToken = (order as { access_token?: string | null } | null)?.access_token ?? null;
+    const preference = await createCheckoutPreference({
+      orderId,
+      items,
+      payerEmail: order?.email,
+      payerCpf: doc.length === 11 ? doc : null,
+      payerCnpj: doc.length === 14 ? doc : null,
+      ...(accessToken ? { accessToken } : {}),
+    });
+    if (preference?.checkoutUrl) {
+      await supabase.from("orders").update({ payment_url: preference.checkoutUrl }).eq("id", orderId);
+    }
+    void sendOrderReceived({
+      id: orderId,
+      customer_name: order?.customer_name ?? "",
+      email: order?.email,
+      status: "aguardando_pagamento",
+      subtotal: order?.subtotal ?? 0,
+      shipping_cost: order?.shipping_cost ?? 0,
+      total: order?.total ?? 0,
+      items: (order?.order_items as { name: string; qty: number; unit_price: number }[] | null) ?? [],
+      access_token: accessToken,
+    });
+    return { orderId, paymentUrl: preference?.checkoutUrl ?? null };
   });

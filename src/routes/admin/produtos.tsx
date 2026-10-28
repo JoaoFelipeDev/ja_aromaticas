@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AdminShell, Field, FileButton, MarginBadge, Money, fieldClass } from "@/components/admin/ui";
 import { adjustProductStock, loadAdminProducts, saveProduct, type ProductInput } from "@/lib/admin/api";
@@ -51,6 +51,10 @@ function Produtos() {
       title="Produtos"
       actions={<button type="button" className="btn-gold px-4 py-2" onClick={() => setEditing({ ...empty })}>Novo</button>}
     >
+      <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
+        Aqui é o catálogo da vitrine. Compra de impressora ou guilhotina vai em{" "}
+        <Link to="/admin/compras" search={{ aba: "gastos" }} className="text-gold-deep">Gastos gerais</Link>.
+      </p>
       <input className={`${fieldClass} mb-6 max-w-sm`} placeholder="Buscar" value={query} onChange={(event) => setQuery(event.target.value)} />
       <div className="overflow-x-auto">
         <table className="w-full min-w-[720px] text-left text-sm">

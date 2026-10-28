@@ -38,12 +38,14 @@ import { Route as AdminConfigRouteImport } from './routes/admin/config'
 import { Route as AdminConteudoRouteImport } from './routes/admin/conteudo'
 import { Route as AdminCuponsRouteImport } from './routes/admin/cupons'
 import { Route as AdminInsumosRouteImport } from './routes/admin/insumos'
+import { Route as AdminOrcamentosRouteImport } from './routes/admin/orcamentos'
 import { Route as AdminPedidosRouteImport } from './routes/admin/pedidos'
 import { Route as AdminProdutosRouteImport } from './routes/admin/produtos'
 import { Route as AromaScentRouteImport } from './routes/aroma/$scent'
 import { Route as ColecaoCategoriaRouteImport } from './routes/colecao/$categoria'
 import { Route as PedidoIdRouteImport } from './routes/pedido/$id'
 import { Route as ProdutoIdRouteImport } from './routes/produto/$id'
+import { Route as AdminOrcamentosIdRouteImport } from './routes/admin/orcamentos/$id'
 import { Route as AdminPedidosIdRouteImport } from './routes/admin/pedidos/$id'
 import { Route as ApiLojaPedidoRouteImport } from './routes/api/loja/pedido'
 import { Route as ApiMercadopagoWebhookRouteImport } from './routes/api/mercadopago/webhook'
@@ -193,6 +195,11 @@ const AdminInsumosRoute = AdminInsumosRouteImport.update({
   path: '/insumos',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminOrcamentosRoute = AdminOrcamentosRouteImport.update({
+  id: '/orcamentos',
+  path: '/orcamentos',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminPedidosRoute = AdminPedidosRouteImport.update({
   id: '/pedidos',
   path: '/pedidos',
@@ -222,6 +229,11 @@ const ProdutoIdRoute = ProdutoIdRouteImport.update({
   id: '/produto/$id',
   path: '/produto/$id',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AdminOrcamentosIdRoute = AdminOrcamentosIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => AdminOrcamentosRoute,
 } as any)
 const AdminPedidosIdRoute = AdminPedidosIdRouteImport.update({
   id: '/$id',
@@ -268,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/admin/conteudo': typeof AdminConteudoRoute
   '/admin/cupons': typeof AdminCuponsRoute
   '/admin/insumos': typeof AdminInsumosRoute
+  '/admin/orcamentos': typeof AdminOrcamentosRouteWithChildren
   '/admin/pedidos': typeof AdminPedidosRouteWithChildren
   '/admin/produtos': typeof AdminProdutosRoute
   '/aroma/$scent': typeof AromaScentRoute
@@ -275,6 +288,7 @@ export interface FileRoutesByFullPath {
   '/pedido/$id': typeof PedidoIdRoute
   '/produto/$id': typeof ProdutoIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/admin/orcamentos/$id': typeof AdminOrcamentosIdRoute
   '/admin/pedidos/$id': typeof AdminPedidosIdRoute
   '/api/loja/pedido': typeof ApiLojaPedidoRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
@@ -307,6 +321,7 @@ export interface FileRoutesByTo {
   '/admin/conteudo': typeof AdminConteudoRoute
   '/admin/cupons': typeof AdminCuponsRoute
   '/admin/insumos': typeof AdminInsumosRoute
+  '/admin/orcamentos': typeof AdminOrcamentosRouteWithChildren
   '/admin/pedidos': typeof AdminPedidosRouteWithChildren
   '/admin/produtos': typeof AdminProdutosRoute
   '/aroma/$scent': typeof AromaScentRoute
@@ -314,6 +329,7 @@ export interface FileRoutesByTo {
   '/pedido/$id': typeof PedidoIdRoute
   '/produto/$id': typeof ProdutoIdRoute
   '/admin': typeof AdminIndexRoute
+  '/admin/orcamentos/$id': typeof AdminOrcamentosIdRoute
   '/admin/pedidos/$id': typeof AdminPedidosIdRoute
   '/api/loja/pedido': typeof ApiLojaPedidoRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
@@ -348,6 +364,7 @@ export interface FileRoutesById {
   '/admin/conteudo': typeof AdminConteudoRoute
   '/admin/cupons': typeof AdminCuponsRoute
   '/admin/insumos': typeof AdminInsumosRoute
+  '/admin/orcamentos': typeof AdminOrcamentosRouteWithChildren
   '/admin/pedidos': typeof AdminPedidosRouteWithChildren
   '/admin/produtos': typeof AdminProdutosRoute
   '/aroma/$scent': typeof AromaScentRoute
@@ -355,6 +372,7 @@ export interface FileRoutesById {
   '/pedido/$id': typeof PedidoIdRoute
   '/produto/$id': typeof ProdutoIdRoute
   '/admin/': typeof AdminIndexRoute
+  '/admin/orcamentos/$id': typeof AdminOrcamentosIdRoute
   '/admin/pedidos/$id': typeof AdminPedidosIdRoute
   '/api/loja/pedido': typeof ApiLojaPedidoRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
@@ -390,6 +408,7 @@ export interface FileRouteTypes {
     | '/admin/conteudo'
     | '/admin/cupons'
     | '/admin/insumos'
+    | '/admin/orcamentos'
     | '/admin/pedidos'
     | '/admin/produtos'
     | '/aroma/$scent'
@@ -397,6 +416,7 @@ export interface FileRouteTypes {
     | '/pedido/$id'
     | '/produto/$id'
     | '/admin/'
+    | '/admin/orcamentos/$id'
     | '/admin/pedidos/$id'
     | '/api/loja/pedido'
     | '/api/mercadopago/webhook'
@@ -429,6 +449,7 @@ export interface FileRouteTypes {
     | '/admin/conteudo'
     | '/admin/cupons'
     | '/admin/insumos'
+    | '/admin/orcamentos'
     | '/admin/pedidos'
     | '/admin/produtos'
     | '/aroma/$scent'
@@ -436,6 +457,7 @@ export interface FileRouteTypes {
     | '/pedido/$id'
     | '/produto/$id'
     | '/admin'
+    | '/admin/orcamentos/$id'
     | '/admin/pedidos/$id'
     | '/api/loja/pedido'
     | '/api/mercadopago/webhook'
@@ -469,6 +491,7 @@ export interface FileRouteTypes {
     | '/admin/conteudo'
     | '/admin/cupons'
     | '/admin/insumos'
+    | '/admin/orcamentos'
     | '/admin/pedidos'
     | '/admin/produtos'
     | '/aroma/$scent'
@@ -476,6 +499,7 @@ export interface FileRouteTypes {
     | '/pedido/$id'
     | '/produto/$id'
     | '/admin/'
+    | '/admin/orcamentos/$id'
     | '/admin/pedidos/$id'
     | '/api/loja/pedido'
     | '/api/mercadopago/webhook'
@@ -717,6 +741,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminInsumosRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/orcamentos': {
+      id: '/admin/orcamentos'
+      path: '/orcamentos'
+      fullPath: '/admin/orcamentos'
+      preLoaderRoute: typeof AdminOrcamentosRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/pedidos': {
       id: '/admin/pedidos'
       path: '/pedidos'
@@ -759,6 +790,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ProdutoIdRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/orcamentos/$id': {
+      id: '/admin/orcamentos/$id'
+      path: '/$id'
+      fullPath: '/admin/orcamentos/$id'
+      preLoaderRoute: typeof AdminOrcamentosIdRouteImport
+      parentRoute: typeof AdminOrcamentosRoute
+    }
     '/admin/pedidos/$id': {
       id: '/admin/pedidos/$id'
       path: '/$id'
@@ -783,6 +821,18 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface AdminOrcamentosRouteChildren {
+  AdminOrcamentosIdRoute: typeof AdminOrcamentosIdRoute
+}
+
+const AdminOrcamentosRouteChildren: AdminOrcamentosRouteChildren = {
+  AdminOrcamentosIdRoute: AdminOrcamentosIdRoute,
+}
+
+const AdminOrcamentosRouteWithChildren = AdminOrcamentosRoute._addFileChildren(
+  AdminOrcamentosRouteChildren,
+)
+
 interface AdminPedidosRouteChildren {
   AdminPedidosIdRoute: typeof AdminPedidosIdRoute
 }
@@ -802,6 +852,7 @@ interface AdminRouteRouteChildren {
   AdminConteudoRoute: typeof AdminConteudoRoute
   AdminCuponsRoute: typeof AdminCuponsRoute
   AdminInsumosRoute: typeof AdminInsumosRoute
+  AdminOrcamentosRoute: typeof AdminOrcamentosRouteWithChildren
   AdminPedidosRoute: typeof AdminPedidosRouteWithChildren
   AdminProdutosRoute: typeof AdminProdutosRoute
   AdminIndexRoute: typeof AdminIndexRoute
@@ -814,6 +865,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminConteudoRoute: AdminConteudoRoute,
   AdminCuponsRoute: AdminCuponsRoute,
   AdminInsumosRoute: AdminInsumosRoute,
+  AdminOrcamentosRoute: AdminOrcamentosRouteWithChildren,
   AdminPedidosRoute: AdminPedidosRouteWithChildren,
   AdminProdutosRoute: AdminProdutosRoute,
   AdminIndexRoute: AdminIndexRoute,

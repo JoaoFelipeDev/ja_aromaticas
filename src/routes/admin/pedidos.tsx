@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { Outlet, createFileRoute, Link, useRouterState } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AdminShell, StatusBadge, fieldClass } from "@/components/admin/ui";
 import { loadAdminOrders } from "@/lib/admin/api";
@@ -12,6 +12,12 @@ export const Route = createFileRoute("/admin/pedidos")({
 });
 
 function Pedidos() {
+  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  if (pathname !== "/admin/pedidos") return <Outlet />;
+  return <PedidosLista />;
+}
+
+function PedidosLista() {
   const orders = Route.useLoaderData();
   const [status, setStatus] = useState("");
   const [query, setQuery] = useState("");

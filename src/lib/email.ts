@@ -85,6 +85,44 @@ export async function sendPaymentConfirmed(order: OrderMail) {
   );
 }
 
+export async function sendQuoteSent(quote: {
+  company_name: string;
+  contact_name: string;
+  email: string;
+  valid_until: string | null;
+  shipping_cost: number;
+  discount: number;
+  total: number;
+  note: string | null;
+  quote_items: { name: string; qty: number; unit_price: number }[];
+}) {
+  if (!quote.email) return;
+  const who = quote.contact_name || quote.company_name;
+  const rows = quote.quote_items
+    .map((item) => `<li>${item.qty}× ${item.name} — ${formatBRL(item.unit_price * item.qty)}</li>`)
+    .join("");
+  await sendEmail(
+    quote.email,
+    `Orçamento JS Aromas — ${quote.company_name}`,
+    wrap(
+      "Orçamento JS Aromas",
+      `<p>Olá, ${who}. Segue o orçamento para ${quote.company_name}.</p>
+       <ul>${rows}</ul>
+       <p>Frete: ${quote.shipping_cost === 0 ? "a combinar / grátis" : formatBRL(quote.shipping_cost)}</p>
+       ${quote.discount ? `<p>Desconto: ${formatBRL(quote.discount)}</p>` : ""}
+       <p><strong>Total ${formatBRL(quote.total)}</strong></p>
+       ${quote.valid_until ? `<p>Válido até ${new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString("pt-BR")}.</p>` : ""}
+       ${quote.note ? `<p>${quote.note}</p>` : ""}
+       <p>Responda este e-mail ou fale no WhatsApp para aceitar.</p>`,
+    ),
+  );
+  await sendEmail(
+    storeInbox(),
+    `Orçamento enviado — ${quote.company_name}`,
+    wrap("Orçamento enviado", `<p>${quote.company_name} · ${quote.email}</p><ul>${rows}</ul><p><strong>Total ${formatBRL(quote.total)}</strong></p>`),
+  );
+}
+
 export async function sendOrderShipped(order: OrderMail) {
   if (!order.email) return;
   await sendEmail(

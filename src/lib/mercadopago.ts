@@ -60,6 +60,7 @@ export async function createCheckoutPreference(input: {
   items: PreferenceItem[];
   payerEmail?: string | null;
   payerCpf?: string | null;
+  payerCnpj?: string | null;
   accessToken?: string | null;
 }) {
   const token = mpToken();
@@ -71,7 +72,11 @@ export async function createCheckoutPreference(input: {
   const payer = input.payerEmail
     ? {
         email: input.payerEmail,
-        ...(input.payerCpf ? { identification: { type: "CPF", number: input.payerCpf } } : {}),
+        ...(input.payerCnpj
+          ? { identification: { type: "CNPJ", number: input.payerCnpj } }
+          : input.payerCpf
+            ? { identification: { type: "CPF", number: input.payerCpf } }
+            : {}),
       }
     : undefined;
   const response = await fetch("https://api.mercadopago.com/checkout/preferences", {
