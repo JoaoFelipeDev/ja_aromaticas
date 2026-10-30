@@ -216,6 +216,32 @@ export const recordExpense = createServerFn({ method: "POST" })
     return true;
   });
 
+export const updateExpense = createServerFn({ method: "POST" })
+  .validator((input: { id: string; description: string; category: Expense["category"]; amount: number; spent_at: string }) => input)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase
+      .from("expenses")
+      .update({
+        description: data.description.trim(),
+        category: data.category,
+        amount: data.amount,
+        spent_at: data.spent_at,
+      })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export const deleteExpense = createServerFn({ method: "POST" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.from("expenses").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
 export const loadAdminOrders = createServerFn({ method: "GET" }).handler(async () => {
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase.from("orders").select(orderSelect).order("created_at", { ascending: false });

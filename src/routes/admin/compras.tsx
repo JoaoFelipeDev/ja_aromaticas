@@ -1,7 +1,8 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AdminShell, Field, Money, fieldClass } from "@/components/admin/ui";
-import { loadPurchases, loadSupplies, recordExpense, recordPurchase } from "@/lib/admin/api";
+import { deleteExpense, loadPurchases, loadSupplies, recordExpense, recordPurchase, updateExpense } from "@/lib/admin/api";
+import type { Expense } from "@/lib/admin/types";
 import { formatBRL } from "@/data/mock";
 
 const expenseLabel = {
@@ -97,20 +98,13 @@ function Compras() {
       ) : (
         <section>
           <p className="mb-4 text-sm">Total registrado: <Money value={expenseTotal} /></p>
-          <ExpenseForm onSaved={async () => { await reload(); setMessage("Gasto lançado."); }} />
-          <table className="mt-8 w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-[0.14em] text-muted-foreground"><tr><th className="py-2">Data</th><th>Descrição</th><th>Categoria</th><th>Valor</th></tr></thead>
-            <tbody>
-              {expenses.map((row) => (
-                <tr key={row.id} className="border-t border-gold/15">
-                  <td className="py-3">{row.spent_at}</td>
-                  <td>{row.description}</td>
-                  <td>{expenseLabel[row.category] ?? row.category}</td>
-                  <td>{formatBRL(Number(row.amount))}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <ExpensesPanel
+            expenses={expenses}
+            onChanged={async (text) => {
+              await reload();
+              setMessage(text);
+            }}
+          />
         </section>
       )}
       {message && <p className="mt-6 text-sm">{message}</p>}
@@ -152,35 +146,124 @@ function PurchaseForm({ supplies, onSaved }: { supplies: { id: string; name: str
   );
 }
 
-function ExpenseForm({ onSaved }: { onSaved: () => Promise<void> }) {
-  const [description, setDescription] = useState("");
-  const [category, setCategory] = useState<"marketing" | "frete" | "taxas" | "equipamento" | "outros">("equipamento");
-  const [amount, setAmount] = useState(0);
-  const [date, setDate] = useState(new Date().toISOString().slice(0, 10));
+type ExpenseDraft = {
+  id?: string;
+  description: string;
+  category: Expense["category"];
+  amount: number;
+  spent_at: string;
+};
+
+const emptyExpense = (): ExpenseDraft => ({
+  description: "",
+  category: "equipamento",
+  amount: 0,
+  spent_at: new Date().toISOString().slice(0, 10),
+});
+
+function ExpensesPanel({ expenses, onChanged }: { expenses: Expense[]; onChanged: (message: string) => Promise<void> }) {
+  const [form, setForm] = useState<ExpenseDraft>(emptyExpense);
+
+  const save = async () => {
+    const payload = {
+      description: form.description,
+      category: form.category,
+      amount: form.amount,
+      spent_at: form.spent_at,
+    };
+    if (form.id) {
+      await updateExpense({ data: { id: form.id, ...payload } });
+      setForm(emptyExpense());
+      await onChanged("Gasto atualizado.");
+      return;
+    }
+    await recordExpense({ data: payload });
+    setForm(emptyExpense());
+    await onChanged("Gasto lançado.");
+  };
+
+  const remove = async (row: Expense) => {
+    if (!window.confirm(`Apagar o gasto “${row.description}”? Isso não dá para desfazer.`)) return;
+    await deleteExpense({ data: row.id });
+    if (form.id === row.id) setForm(emptyExpense());
+    await onChanged("Gasto apagado.");
+  };
+
   return (
-    <form
-      className="grid gap-3 rounded-lg border border-gold/20 p-4 md:grid-cols-2"
-      onSubmit={(event) => {
-        event.preventDefault();
-        void recordExpense({ data: { description, category, amount, spent_at: date } }).then(onSaved);
-      }}
-    >
-      <p className="md:col-span-2 text-sm text-muted-foreground">
-        Exemplo: impressora, guilhotina, adesivo, anúncio no Instagram. Não mistura com cera ou vidro.
-      </p>
-      <Field label="Descrição"><input className={fieldClass} required placeholder="Impressora, guilhotina…" value={description} onChange={(event) => setDescription(event.target.value)} /></Field>
-      <Field label="Categoria">
-        <select className={fieldClass} value={category} onChange={(event) => setCategory(event.target.value as typeof category)}>
-          <option value="equipamento">Equipamento</option>
-          <option value="marketing">Marketing</option>
-          <option value="frete">Frete</option>
-          <option value="taxas">Taxas</option>
-          <option value="outros">Outros</option>
-        </select>
-      </Field>
-      <Field label="Valor"><input className={fieldClass} type="number" min={0} step="0.01" value={amount} onChange={(event) => setAmount(Number(event.target.value))} /></Field>
-      <Field label="Data"><input className={fieldClass} type="date" value={date} onChange={(event) => setDate(event.target.value)} /></Field>
-      <button className="btn-gold md:col-span-2 px-4 py-2">Lançar gasto</button>
-    </form>
+    <>
+      <form
+        className="grid gap-3 rounded-lg border border-gold/20 p-4 md:grid-cols-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          void save().catch((err: unknown) => {
+            void onChanged(err instanceof Error ? err.message : "Não foi possível salvar o gasto.");
+          });
+        }}
+      >
+        <p className="md:col-span-2 text-sm text-muted-foreground">
+          Exemplo: impressora, guilhotina, adesivo, anúncio no Instagram. Não mistura com cera ou vidro.
+          {form.id ? " Você está editando um lançamento." : ""}
+        </p>
+        <Field label="Descrição"><input className={fieldClass} required placeholder="Impressora, guilhotina…" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></Field>
+        <Field label="Categoria">
+          <select className={fieldClass} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value as Expense["category"] })}>
+            <option value="equipamento">Equipamento</option>
+            <option value="marketing">Marketing</option>
+            <option value="frete">Frete</option>
+            <option value="taxas">Taxas</option>
+            <option value="outros">Outros</option>
+          </select>
+        </Field>
+        <Field label="Valor"><input className={fieldClass} type="number" min={0} step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: Number(event.target.value) })} /></Field>
+        <Field label="Data"><input className={fieldClass} type="date" value={form.spent_at} onChange={(event) => setForm({ ...form, spent_at: event.target.value })} /></Field>
+        <div className="md:col-span-2 flex flex-wrap gap-2">
+          <button className="btn-gold px-4 py-2">{form.id ? "Salvar alteração" : "Lançar gasto"}</button>
+          {form.id && (
+            <button type="button" className="btn-outline-gold px-4 py-2" onClick={() => setForm(emptyExpense())}>
+              Cancelar
+            </button>
+          )}
+        </div>
+      </form>
+      <table className="mt-8 w-full text-left text-sm">
+        <thead className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+          <tr>
+            <th className="py-2">Data</th>
+            <th>Descrição</th>
+            <th>Categoria</th>
+            <th>Valor</th>
+            <th />
+          </tr>
+        </thead>
+        <tbody>
+          {expenses.map((row) => (
+            <tr key={row.id} className="border-t border-gold/15">
+              <td className="py-3">{row.spent_at}</td>
+              <td>{row.description}</td>
+              <td>{expenseLabel[row.category] ?? row.category}</td>
+              <td>{formatBRL(Number(row.amount))}</td>
+              <td className="whitespace-nowrap text-right">
+                <button
+                  type="button"
+                  className="text-gold-deep"
+                  onClick={() => setForm({
+                    id: row.id,
+                    description: row.description,
+                    category: row.category,
+                    amount: Number(row.amount),
+                    spent_at: String(row.spent_at).slice(0, 10),
+                  })}
+                >
+                  Editar
+                </button>
+                <button type="button" className="ml-3 text-rose-700" onClick={() => void remove(row)}>
+                  Apagar
+                </button>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </>
   );
 }
