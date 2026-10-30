@@ -42,6 +42,14 @@ export function formatPhone(value: string) {
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7)}`;
 }
 
+/** DDI 55 + DDD + número, sem sinais — o que o WhatsApp Web espera. */
+export function toWhatsAppPhone(value: string) {
+  const digits = digitsOnly(value);
+  if (digits.startsWith("55") && (digits.length === 12 || digits.length === 13)) return digits;
+  if (digits.length === 10 || digits.length === 11) return `55${digits}`;
+  return null;
+}
+
 function cpfCheckDigit(base: string, factor: number) {
   let total = 0;
   for (const char of base) {

@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AdminShell, Field, MarginBadge, Money, fieldClass } from "@/components/admin/ui";
+import { AdminShell, Field, MarginBadge, Money, MoneyInput, fieldClass } from "@/components/admin/ui";
 import { loadAdminProducts, loadRecipes, loadSupplies, produceBatch, saveRecipe, saveSupply, type SupplyInput } from "@/lib/admin/api";
 import { calculateProfitMargin, calculateRecipeCost } from "@/lib/admin/finance";
 import type { RecipeLine, Supply } from "@/lib/admin/types";
@@ -190,7 +190,7 @@ function SupplyForm({ value, onClose, onSaved }: { value: SupplyInput; onClose: 
               </select>
             </Field>
           </div>
-          <Field label="Preço da embalagem"><input className={fieldClass} type="number" min={0} step="0.01" value={form.purchase_price} onChange={(event) => setForm({ ...form, purchase_price: Number(event.target.value) })} /></Field>
+          <Field label="Preço da embalagem"><MoneyInput value={form.purchase_price} onChange={(next) => setForm({ ...form, purchase_price: next ?? 0 })} /></Field>
           <Field label="Quantidade da embalagem"><input className={fieldClass} type="number" min={0.001} step="0.001" value={form.package_quantity} onChange={(event) => setForm({ ...form, package_quantity: Number(event.target.value) })} /></Field>
           <Field label="Estoque"><input className={fieldClass} type="number" value={form.stock_quantity} onChange={(event) => setForm({ ...form, stock_quantity: Number(event.target.value) })} /></Field>
           <Field label="Mínimo"><input className={fieldClass} type="number" value={form.min_stock} onChange={(event) => setForm({ ...form, min_stock: Number(event.target.value) })} /></Field>

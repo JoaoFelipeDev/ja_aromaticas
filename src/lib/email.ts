@@ -30,7 +30,7 @@ async function sendEmail(to: string, subject: string, html: string) {
   const key = resendKey();
   if (!key) {
     console.info(`[email skipped] ${subject} → ${to}`);
-    return;
+    return false;
   }
   const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
@@ -40,7 +40,11 @@ async function sendEmail(to: string, subject: string, html: string) {
     },
     body: JSON.stringify({ from: fromAddress(), to: [to], subject, html }),
   });
-  if (!response.ok) console.error("Resend error", await response.text());
+  if (!response.ok) {
+    console.error("Resend error", await response.text());
+    return false;
+  }
+  return true;
 }
 
 function wrap(title: string, body: string) {
@@ -96,12 +100,12 @@ export async function sendQuoteSent(quote: {
   note: string | null;
   quote_items: { name: string; qty: number; unit_price: number }[];
 }) {
-  if (!quote.email) return;
+  if (!quote.email) return false;
   const who = quote.contact_name || quote.company_name;
   const rows = quote.quote_items
     .map((item) => `<li>${item.qty}× ${item.name} — ${formatBRL(item.unit_price * item.qty)}</li>`)
     .join("");
-  await sendEmail(
+  const sent = await sendEmail(
     quote.email,
     `Orçamento JS Aromas — ${quote.company_name}`,
     wrap(
@@ -121,6 +125,7 @@ export async function sendQuoteSent(quote: {
     `Orçamento enviado — ${quote.company_name}`,
     wrap("Orçamento enviado", `<p>${quote.company_name} · ${quote.email}</p><ul>${rows}</ul><p><strong>Total ${formatBRL(quote.total)}</strong></p>`),
   );
+  return sent;
 }
 
 export async function sendOrderShipped(order: OrderMail) {

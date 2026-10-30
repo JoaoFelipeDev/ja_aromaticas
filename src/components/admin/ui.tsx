@@ -1,6 +1,7 @@
 import { Link, useRouterState } from "@tanstack/react-router";
-import { useRef, type ReactNode } from "react";
+import { useRef, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { formatPercent, getMarginTier } from "@/lib/admin/finance";
+import { formatMoneyField, parseMoneyField } from "@/lib/admin/money";
 import { quoteStatusLabel, type QuoteStatus } from "@/lib/admin/quote";
 import { formatBRL } from "@/data/mock";
 import { orderStatusLabel } from "@/lib/site";
@@ -14,6 +15,51 @@ export function Field({ label, children }: { label: string; children: ReactNode 
       <span className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">{label}</span>
       {children}
     </label>
+  );
+}
+
+type MoneyInputProps = {
+  value: number | null;
+  onChange: (value: number | null) => void;
+  allowEmpty?: boolean;
+} & Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange">;
+
+export function MoneyInput({ value, onChange, allowEmpty = false, className = fieldClass, onFocus, onBlur, ...rest }: MoneyInputProps) {
+  const [focused, setFocused] = useState(false);
+  const [draft, setDraft] = useState("");
+  const shown = focused ? draft : value == null ? "" : formatMoneyField(value);
+
+  return (
+    <div className="relative">
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">R$</span>
+      <input
+        {...rest}
+        inputMode="decimal"
+        className={`${className} pl-10`}
+        value={shown}
+        onFocus={(event) => {
+          setFocused(true);
+          setDraft(value == null ? "" : formatMoneyField(value));
+          event.target.select();
+          onFocus?.(event);
+        }}
+        onChange={(event) => {
+          const raw = event.target.value;
+          setDraft(raw);
+          const parsed = parseMoneyField(raw);
+          if (parsed == null) {
+            onChange(allowEmpty || raw.trim() === "" ? (allowEmpty ? null : 0) : value);
+            return;
+          }
+          onChange(parsed);
+        }}
+        onBlur={(event) => {
+          setFocused(false);
+          if (value != null) setDraft(formatMoneyField(value));
+          onBlur?.(event);
+        }}
+      />
+    </div>
   );
 }
 

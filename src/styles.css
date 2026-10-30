@@ -149,3 +149,9 @@
   outline: 2px solid var(--gold);
   outline-offset: 3px;
 }
+
+@media print {
+  body {
+    background: #fff !important;
+  }
+}

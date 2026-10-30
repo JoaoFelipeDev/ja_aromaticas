@@ -1,15 +1,20 @@
 import { createFileRoute, Link, useRouter } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AdminShell, Field, StatusBadge, fieldClass } from "@/components/admin/ui";
+import { QuotePrint } from "@/components/admin/quote-print";
+import { AdminShell, Field, MoneyInput, StatusBadge, fieldClass } from "@/components/admin/ui";
 import { convertQuote, loadQuote, saveQuote, setQuoteStatus, type QuoteInput } from "@/lib/admin/api";
-import { quoteStatusLabel, quoteTotals, type QuoteItemInput } from "@/lib/admin/quote";
+import { convertQuoteError, quoteStatusLabel, quoteStockGaps, quoteTotals, quoteWhatsAppMessage, quoteWhatsAppUrl, type QuoteItemInput, type QuoteSendChannel } from "@/lib/admin/quote";
 import type { Quote } from "@/lib/admin/types";
 import { formatBRL } from "@/data/mock";
-import { digitsOnly, formatCep, formatCpfCnpj, formatPhone } from "@/lib/brazil";
+import { digitsOnly, formatCep, formatCpfCnpj, formatPhone, isValidEmail } from "@/lib/brazil";
 import { fetchCep } from "@/lib/cep";
 import { BRAZIL_STATES, SHIPPING_CARRIERS, isCarrierId, shippingForCarrier, type CarrierId } from "@/lib/shipping";
 
 export const Route = createFileRoute("/admin/orcamentos/$id")({
+  validateSearch: (search: Record<string, unknown>): { imprimir?: boolean } => {
+    const imprimir = search.imprimir === true || search.imprimir === "true" || search.imprimir === "1";
+    return imprimir ? { imprimir: true } : {};
+  },
   loader: ({ params }) => loadQuote({ data: params.id }),
   head: () => ({ meta: [{ title: "Orçamento — Admin JS Aromas" }] }),
   component: Orcamento,
@@ -52,6 +57,7 @@ function carrierIdOf(value: string | null): CarrierId | "" {
 
 function Orcamento() {
   const { quote, products } = Route.useLoaderData();
+  const { imprimir } = Route.useSearch();
   const router = useRouter();
   const [form, setForm] = useState<QuoteInput | null>(quote ? toInput(quote) : null);
   const [status, setStatus] = useState(quote?.status ?? "rascunho");
@@ -70,6 +76,7 @@ function Orcamento() {
   const shippingOptions = form?.state.length === 2
     ? SHIPPING_CARRIERS.map((item) => shippingForCarrier(item.id, form.state, totals.subtotal))
     : [];
+  const gaps = quoteStockGaps(form?.items ?? [], products);
 
   if (!quote || !form) {
     return (
@@ -79,18 +86,73 @@ function Orcamento() {
     );
   }
 
+  if (imprimir) {
+    return (
+      <div className="min-h-screen bg-ivory p-6 text-cafe">
+        <div className="mx-auto mb-6 flex max-w-3xl flex-wrap gap-3 print:hidden">
+          <Link to="/admin/orcamentos/$id" params={{ id: quote.id }} className="btn-outline-gold px-4 py-2">Voltar</Link>
+          <button type="button" className="btn-gold px-4 py-2" onClick={() => window.print()}>Imprimir / salvar PDF</button>
+        </div>
+        <QuotePrint
+          quote={{
+            ...form,
+            subtotal: totals.subtotal,
+            total: totals.total,
+            items: form.items,
+          }}
+        />
+      </div>
+    );
+  }
+
   const patch = (partial: Partial<QuoteInput>) => setForm({ ...form, ...partial });
 
   const persist = () => saveQuote({ data: { ...form, items: form.items.filter((item) => item.product_id && item.qty > 0) } });
 
-  const act = async (next: Quote["status"]) => {
+  const act = async (next: Quote["status"], channel?: QuoteSendChannel) => {
     setPending(true);
     setMessage(null);
     try {
+      if (next === "enviado") {
+        const items = form.items.filter((item) => item.product_id && item.qty > 0);
+        if (!form.company_name.trim() || items.length === 0) {
+          setMessage("Preencha empresa e ao menos um item antes de enviar.");
+          return;
+        }
+        if (channel === "whatsapp") {
+          const url = quoteWhatsAppUrl(
+            form.phone,
+            quoteWhatsAppMessage({
+              company_name: form.company_name,
+              contact_name: form.contact_name,
+              valid_until: form.valid_until,
+              shipping_cost: form.shipping_cost,
+              discount: form.discount,
+              total: totals.total,
+              note: form.note,
+              items,
+            }),
+          );
+          if (!url) {
+            setMessage("Informe o WhatsApp do contato, com DDD.");
+            return;
+          }
+          window.open(url, "_blank", "noopener,noreferrer");
+        } else if (!isValidEmail(form.email)) {
+          setMessage("Preencha um e-mail válido antes de enviar.");
+          return;
+        }
+      }
       if (!locked) await persist();
-      await setQuoteStatus({ data: { id: quote.id, status: next } });
+      await setQuoteStatus({ data: { id: quote.id, status: next, ...(channel ? { channel } : {}) } });
       setStatus(next);
-      setMessage(next === "enviado" ? "Orçamento enviado por e-mail." : `Status: ${quoteStatusLabel[next]}.`);
+      setMessage(
+        next === "enviado"
+          ? channel === "whatsapp"
+            ? "WhatsApp Web aberto com o orçamento. Confira e envie."
+            : "Orçamento enviado por e-mail."
+          : `Status: ${quoteStatusLabel[next]}.`,
+      );
       await router.invalidate();
     } catch (err: unknown) {
       setMessage(err instanceof Error ? err.message : "Não atualizou.");
@@ -214,15 +276,11 @@ function Orcamento() {
                     />
                   </Field>
                   <Field label="Preço">
-                    <input
-                      className={fieldClass}
-                      type="number"
-                      min={0}
+                    <MoneyInput
                       disabled={locked}
                       value={item.unit_price}
-                      onChange={(event) => {
-                        const unit_price = Math.max(0, Number(event.target.value) || 0);
-                        patch({ items: form.items.map((row, i) => i === index ? { ...row, unit_price } : row) });
+                      onChange={(next) => {
+                        patch({ items: form.items.map((row, i) => i === index ? { ...row, unit_price: next ?? 0 } : row) });
                       }}
                     />
                   </Field>
@@ -263,38 +321,46 @@ function Orcamento() {
             ))}
             {form.state.length !== 2 && <p className="text-xs text-muted-foreground">Informe a UF para sugerir o frete.</p>}
           </div>
-          <Field label="Frete (R$)">
-            <input
-              className={fieldClass}
-              type="number"
-              min={0}
-              disabled={locked}
-              value={form.shipping_cost}
-              onChange={(event) => patch({ shipping_cost: Math.max(0, Number(event.target.value) || 0) })}
-            />
+          <Field label="Frete">
+            <MoneyInput disabled={locked} value={form.shipping_cost} onChange={(next) => patch({ shipping_cost: next ?? 0 })} />
           </Field>
-          <Field label="Desconto (R$)">
-            <input
-              className={fieldClass}
-              type="number"
-              min={0}
-              disabled={locked}
-              value={form.discount}
-              onChange={(event) => patch({ discount: Math.max(0, Number(event.target.value) || 0) })}
-            />
+          <Field label="Desconto">
+            <MoneyInput disabled={locked} value={form.discount} onChange={(next) => patch({ discount: next ?? 0 })} />
           </Field>
           <p className="text-sm">Subtotal {formatBRL(totals.subtotal)}</p>
           <p className="font-serif text-2xl">Total {formatBRL(totals.total)}</p>
+          {gaps.length > 0 && (
+            <p className="text-sm text-amber-800">
+              Estoque atual não cobre o pedido. Gera mesmo assim como encomenda e produza o lote:
+              {" "}
+              {gaps.map((gap) => `${gap.missing}× ${gap.name}`).join(", ")}.
+            </p>
+          )}
+          {message && <p className={`text-sm ${message.toLowerCase().includes("não") || message.toLowerCase().includes("falta") || message.toLowerCase().includes("preencha") || message.toLowerCase().includes("informe") || message.toLowerCase().includes("ligado") ? "text-destructive" : ""}`}>{message}</p>}
           {!locked && (
             <button className="btn-gold w-full py-3 disabled:opacity-50" disabled={pending}>
               {pending ? "Salvando…" : "Salvar"}
             </button>
           )}
           <div className="flex flex-col gap-2">
-            {status === "rascunho" && (
-              <button type="button" className="btn-outline-gold py-2 disabled:opacity-50" disabled={pending} onClick={() => void act("enviado")}>
-                Enviar orçamento
-              </button>
+            <Link
+              to="/admin/orcamentos/$id"
+              params={{ id: quote.id }}
+              search={{ imprimir: true }}
+              className="btn-outline-gold py-2 text-center"
+            >
+              Baixar PDF
+            </Link>
+            {(status === "rascunho" || status === "enviado") && (
+              <div className="space-y-2">
+                <p className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">Enviar orçamento</p>
+                <button type="button" className="btn-outline-gold w-full py-2 disabled:opacity-50" disabled={pending} onClick={() => void act("enviado", "email")}>
+                  Por e-mail
+                </button>
+                <button type="button" className="btn-gold w-full py-2 disabled:opacity-50" disabled={pending} onClick={() => void act("enviado", "whatsapp")}>
+                  Pelo WhatsApp
+                </button>
+              </div>
             )}
             {status === "enviado" && (
               <button type="button" className="btn-outline-gold py-2 disabled:opacity-50" disabled={pending} onClick={() => void act("aceito")}>
@@ -315,9 +381,12 @@ function Orcamento() {
                       setStatus("convertido");
                       setOrderId(result.orderId);
                       setPaymentUrl(result.paymentUrl);
-                      setMessage("Pedido gerado. O estoque já baixou.");
+                      const produce = result.shortages.length
+                        ? ` Produza ${result.shortages.map((gap) => `${gap.missing}× ${gap.name}`).join(", ")}.`
+                        : "";
+                      setMessage(`Pedido gerado. Ele aparece em Pedidos.${produce}`);
                     })
-                    .catch((err: unknown) => setMessage(err instanceof Error ? err.message : "Não converteu."))
+                    .catch((err: unknown) => setMessage(convertQuoteError(err instanceof Error ? err.message : "Não converteu.")))
                     .finally(() => setPending(false));
                 }}
               >
@@ -342,7 +411,6 @@ function Orcamento() {
           )}
         </aside>
       </form>
-      {message && <p className="mt-4 text-sm">{message}</p>}
     </AdminShell>
   );
 }

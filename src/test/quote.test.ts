@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { quoteTotals } from "@/lib/admin/quote";
-import { formatCnpj, formatCpfCnpj } from "@/lib/brazil";
+import { quoteStockGaps, quoteTotals, quoteWhatsAppMessage, quoteWhatsAppUrl } from "@/lib/admin/quote";
+import { formatCnpj, formatCpfCnpj, toWhatsAppPhone } from "@/lib/brazil";
 
 describe("orçamento", () => {
   it("soma itens, desconta e soma o frete", () => {
@@ -13,11 +13,47 @@ describe("orçamento", () => {
   it("não deixa o total negativo", () => {
     expect(quoteTotals([{ unit_price: 50, qty: 1 }], 0, 80).total).toBe(0);
   });
+
+  it("mostra o que falta produzir quando o estoque não cobre", () => {
+    expect(quoteStockGaps(
+      [{ product_id: "ambar", name: "Vela Âmbar", qty: 100 }],
+      [{ id: "ambar", stock: 20 }],
+    )).toEqual([{ name: "Vela Âmbar", qty: 100, stock: 20, missing: 80 }]);
+  });
 });
 
 describe("documento", () => {
   it("formata CNPJ e escolhe CPF até 11 dígitos", () => {
     expect(formatCnpj("12345678000199")).toBe("12.345.678/0001-99");
     expect(formatCpfCnpj("52998224725")).toBe("529.982.247-25");
+  });
+});
+
+describe("whatsapp do orçamento", () => {
+  it("acrescenta o DDI 55 quando o número tem DDD", () => {
+    expect(toWhatsAppPhone("(11) 99999-9999")).toBe("5511999999999");
+    expect(toWhatsAppPhone("5511999999999")).toBe("5511999999999");
+    expect(toWhatsAppPhone("9999")).toBeNull();
+  });
+
+  it("monta o texto e a URL do WhatsApp Web", () => {
+    const message = quoteWhatsAppMessage({
+      company_name: "Ateliê Lua",
+      contact_name: "Ana",
+      valid_until: "2026-11-15",
+      shipping_cost: 24,
+      discount: 10,
+      total: 214,
+      note: "Entrega na sexta.",
+      items: [{ name: "Vela Lavanda", qty: 2, unit_price: 80 }, { name: "Home spray", qty: 1, unit_price: 40 }],
+    });
+    expect(message).toContain("Olá, Ana!");
+    expect(message).toContain("Ateliê Lua");
+    expect(message).toContain("2× Vela Lavanda");
+    expect(message).toContain("Válido até");
+    expect(message).toContain("Entrega na sexta.");
+    const url = quoteWhatsAppUrl("11999999999", message);
+    expect(url).toMatch(/^https:\/\/web\.whatsapp\.com\/send\?phone=5511999999999&text=/);
+    expect(url).toContain(encodeURIComponent("Olá, Ana!"));
   });
 });

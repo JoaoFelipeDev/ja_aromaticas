@@ -15,11 +15,11 @@ import type {
   Quote,
   Testimonial,
 } from "@/lib/admin/types";
-import { quoteTotals, type QuoteItemInput } from "@/lib/admin/quote";
+import { convertQuoteError, quoteStockGaps, quoteTotals, type QuoteItemInput, type QuoteSendChannel } from "@/lib/admin/quote";
 import { sendOrderReceived, sendQuoteSent } from "@/lib/email";
 import { createCheckoutPreference } from "@/lib/mercadopago";
 import { notifyOrderUpdated } from "@/lib/orders";
-import { digitsOnly, isValidEmail } from "@/lib/brazil";
+import { digitsOnly, isValidEmail, toWhatsAppPhone } from "@/lib/brazil";
 import { company as fallbackCompany } from "@/lib/site";
 
 const productSelect =
@@ -582,7 +582,7 @@ export const saveQuote = createServerFn({ method: "POST" })
   });
 
 export const setQuoteStatus = createServerFn({ method: "POST" })
-  .validator((input: { id: string; status: Quote["status"] }) => input)
+  .validator((input: { id: string; status: Quote["status"]; channel?: QuoteSendChannel }) => input)
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
     const { data: quote, error } = await supabase.from("quotes").select(quoteSelect).eq("id", data.id).single();
@@ -590,15 +590,24 @@ export const setQuoteStatus = createServerFn({ method: "POST" })
     const current = quote as Quote;
     if (current.status === "convertido") throw new Error("Orçamento já virou pedido.");
     if (data.status === "enviado") {
-      if (!current.company_name.trim() || !isValidEmail(current.email) || !(current.quote_items ?? []).length) {
-        throw new Error("Preencha empresa, e-mail e ao menos um item antes de enviar.");
+      if (!current.company_name.trim() || !(current.quote_items ?? []).length) {
+        throw new Error("Preencha empresa e ao menos um item antes de enviar.");
+      }
+      if (data.channel === "whatsapp") {
+        if (!toWhatsAppPhone(current.phone)) {
+          throw new Error("Informe o WhatsApp do contato, com DDD.");
+        }
+      } else if (!isValidEmail(current.email)) {
+        throw new Error("Preencha um e-mail válido antes de enviar.");
+      } else {
+        const sent = await sendQuoteSent({ ...current, quote_items: current.quote_items ?? [] });
+        if (!sent) {
+          throw new Error("O e-mail da loja ainda não está ligado. Envie pelo WhatsApp ou baixe o PDF.");
+        }
       }
     }
     const { error: updateError } = await supabase.from("quotes").update({ status: data.status, updated_at: new Date().toISOString() }).eq("id", data.id);
     if (updateError) throw new Error(updateError.message);
-    if (data.status === "enviado") {
-      await sendQuoteSent({ ...current, quote_items: current.quote_items ?? [] });
-    }
     return true;
   });
 
@@ -606,8 +615,12 @@ export const convertQuote = createServerFn({ method: "POST" })
   .validator((id: string) => id)
   .handler(async ({ data: id }) => {
     const { supabase } = await requireAdmin();
+    const { data: quote } = await supabase.from("quotes").select(quoteSelect).eq("id", id).single();
+    const current = quote as Quote | null;
+    const { data: catalog } = await supabase.from("products").select("id, stock");
+    const shortages = quoteStockGaps(current?.quote_items ?? [], (catalog ?? []) as { id: string; stock: number }[]);
     const { data: orderId, error } = await supabase.rpc("convert_quote", { p_quote_id: id });
-    if (error || typeof orderId !== "string") throw new Error(error?.message ?? "Não converteu o orçamento.");
+    if (error || typeof orderId !== "string") throw new Error(convertQuoteError(error?.message ?? "Não converteu o orçamento."));
     const { data: order } = await supabase.from("orders").select(`${orderSelect}, access_token`).eq("id", orderId).single();
     const items = ((order?.order_items as { name: string; qty: number; unit_price: number }[] | null) ?? []).map((item) => ({
       title: item.name,
@@ -641,5 +654,5 @@ export const convertQuote = createServerFn({ method: "POST" })
       items: (order?.order_items as { name: string; qty: number; unit_price: number }[] | null) ?? [],
       access_token: accessToken,
     });
-    return { orderId, paymentUrl: preference?.checkoutUrl ?? null };
+    return { orderId, paymentUrl: preference?.checkoutUrl ?? null, shortages };
   });

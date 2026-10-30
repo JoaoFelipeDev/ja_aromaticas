@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { AdminShell, Field, fieldClass } from "@/components/admin/ui";
+import { AdminShell, Field, MoneyInput, fieldClass } from "@/components/admin/ui";
 import { loadCoupons, saveCoupon, type CouponInput } from "@/lib/admin/api";
 import type { Coupon } from "@/lib/admin/types";
 
@@ -48,8 +48,16 @@ function Cupons() {
             <option value="frete_gratis">Frete grátis</option>
           </select>
         </Field>
-        <Field label="Valor"><input className={fieldClass} type="number" min={0} value={form.value} onChange={(event) => setForm({ ...form, value: Number(event.target.value) })} /></Field>
-        <Field label="Pedido mínimo"><input className={fieldClass} type="number" min={0} value={form.min_subtotal} onChange={(event) => setForm({ ...form, min_subtotal: Number(event.target.value) })} /></Field>
+        {form.kind === "valor_fixo" ? (
+          <Field label="Valor">
+            <MoneyInput value={form.value} onChange={(next) => setForm({ ...form, value: next ?? 0 })} />
+          </Field>
+        ) : (
+          <Field label="Valor">
+            <input className={fieldClass} type="number" min={0} value={form.value} onChange={(event) => setForm({ ...form, value: Number(event.target.value) })} disabled={form.kind === "frete_gratis"} />
+          </Field>
+        )}
+        <Field label="Pedido mínimo"><MoneyInput value={form.min_subtotal} onChange={(next) => setForm({ ...form, min_subtotal: next ?? 0 })} /></Field>
         <Field label="Início"><input className={fieldClass} type="datetime-local" value={form.starts_at ?? ""} onChange={(event) => setForm({ ...form, starts_at: event.target.value || null })} /></Field>
         <Field label="Fim"><input className={fieldClass} type="datetime-local" value={form.ends_at ?? ""} onChange={(event) => setForm({ ...form, ends_at: event.target.value || null })} /></Field>
         <Field label="Limite de usos"><input className={fieldClass} type="number" min={0} value={form.max_uses ?? ""} onChange={(event) => setForm({ ...form, max_uses: event.target.value ? Number(event.target.value) : null })} /></Field>

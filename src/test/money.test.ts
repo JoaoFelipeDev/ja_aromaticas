@@ -1,0 +1,16 @@
+import { describe, expect, it } from "vitest";
+import { formatMoneyField, parseMoneyField } from "@/lib/admin/money";
+
+describe("campo de dinheiro", () => {
+  it("entende 4 como 4 reais e formata 4,00", () => {
+    expect(parseMoneyField("4")).toBe(4);
+    expect(formatMoneyField(4)).toBe("4,00");
+  });
+
+  it("aceita vírgula, ponto de milhar e prefixo R$", () => {
+    expect(parseMoneyField("4,5")).toBe(4.5);
+    expect(parseMoneyField("1.234,56")).toBe(1234.56);
+    expect(parseMoneyField("R$ 10,00")).toBe(10);
+    expect(parseMoneyField("")).toBeNull();
+  });
+});

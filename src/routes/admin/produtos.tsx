@@ -1,6 +1,6 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AdminShell, Field, FileButton, MarginBadge, Money, fieldClass } from "@/components/admin/ui";
+import { AdminShell, Field, FileButton, MarginBadge, Money, MoneyInput, fieldClass } from "@/components/admin/ui";
 import { adjustProductStock, loadAdminProducts, saveProduct, type ProductInput } from "@/lib/admin/api";
 import { calculateProfitMargin } from "@/lib/admin/finance";
 import type { AdminProduct } from "@/lib/admin/types";
@@ -177,13 +177,13 @@ function ProductForm({ value, onClose, onSaved }: { value: ProductInput; onClose
             <input className={fieldClass} required value={form.note} onChange={(event) => setForm({ ...form, note: event.target.value })} />
           </Field>
           <Field label="Preço">
-            <input className={fieldClass} type="number" min={0} required value={form.price} onChange={(event) => setForm({ ...form, price: Number(event.target.value) })} />
+            <MoneyInput required value={form.price} onChange={(next) => setForm({ ...form, price: next ?? 0 })} />
           </Field>
           <Field label="Preço antigo">
-            <input className={fieldClass} type="number" min={0} value={form.old_price ?? ""} onChange={(event) => setForm({ ...form, old_price: event.target.value ? Number(event.target.value) : null })} />
+            <MoneyInput allowEmpty value={form.old_price} onChange={(next) => setForm({ ...form, old_price: next })} />
           </Field>
           <Field label="Custo de produção">
-            <input className={fieldClass} type="number" min={0} step="0.01" value={form.production_cost} onChange={(event) => setForm({ ...form, production_cost: Number(event.target.value) })} />
+            <MoneyInput value={form.production_cost} onChange={(next) => setForm({ ...form, production_cost: next ?? 0 })} />
           </Field>
           <Field label="Estoque">
             <input className={fieldClass} type="number" value={form.stock} onChange={(event) => setForm({ ...form, stock: Number(event.target.value) })} />

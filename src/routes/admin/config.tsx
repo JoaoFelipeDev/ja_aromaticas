@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { AdminShell, Field, fieldClass } from "@/components/admin/ui";
+import { AdminShell, Field, MoneyInput, fieldClass } from "@/components/admin/ui";
 import { loadAdminConfig, saveAdminConfig } from "@/lib/admin/api";
 
 export const Route = createFileRoute("/admin/config")({
@@ -46,7 +46,7 @@ function Config() {
           <Field label="Barra de anúncio"><input className={fieldClass} value={announcement} onChange={(event) => setAnnouncement(event.target.value)} /></Field>
           <Field label="Título do hero"><input className={fieldClass} value={hero.title} onChange={(event) => setHero({ ...hero, title: event.target.value })} /></Field>
           <Field label="Subtítulo do hero"><input className={fieldClass} value={hero.subtitle} onChange={(event) => setHero({ ...hero, subtitle: event.target.value })} /></Field>
-          <Field label="Frete grátis a partir de"><input className={fieldClass} type="number" value={freeShippingFrom} onChange={(event) => setFreeShippingFrom(Number(event.target.value))} /></Field>
+          <Field label="Frete grátis a partir de"><MoneyInput value={freeShippingFrom} onChange={(next) => setFreeShippingFrom(next ?? 0)} /></Field>
           <Field label="Taxa Mercado Pago (%)"><input className={fieldClass} type="number" step="0.1" value={mpFeePercent} onChange={(event) => setMpFeePercent(Number(event.target.value))} /></Field>
         </section>
         <section>
@@ -55,9 +55,9 @@ function Config() {
             {rates.map((rate, index) => (
               <div key={rate.state} className="grid grid-cols-4 gap-2 text-sm">
                 <p className="self-center">{rate.state}</p>
-                <input className={fieldClass} type="number" value={rate.cost} onChange={(event) => {
+                <MoneyInput value={rate.cost} onChange={(value) => {
                   const next = [...rates];
-                  next[index] = { ...rate, cost: Number(event.target.value) };
+                  next[index] = { ...rate, cost: value ?? 0 };
                   setRates(next);
                 }} />
                 <input className={fieldClass} type="number" value={rate.days_min} onChange={(event) => {

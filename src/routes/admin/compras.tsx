@@ -1,6 +1,6 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AdminShell, Field, Money, fieldClass } from "@/components/admin/ui";
+import { AdminShell, Field, Money, MoneyInput, fieldClass } from "@/components/admin/ui";
 import { deleteExpense, loadPurchases, loadSupplies, recordExpense, recordPurchase, updateExpense } from "@/lib/admin/api";
 import type { Expense } from "@/lib/admin/types";
 import { formatBRL } from "@/data/mock";
@@ -137,7 +137,7 @@ function PurchaseForm({ supplies, onSaved }: { supplies: { id: string; name: str
         </select>
       </Field>
       <Field label="Pacotes"><input className={fieldClass} type="number" min={0.01} step="0.01" value={packages} onChange={(event) => setPackages(Number(event.target.value))} /></Field>
-      <Field label="Custo total"><input className={fieldClass} type="number" min={0} step="0.01" value={total} onChange={(event) => setTotal(Number(event.target.value))} /></Field>
+      <Field label="Custo total"><MoneyInput value={total} onChange={(next) => setTotal(next ?? 0)} /></Field>
       <Field label="Fornecedor"><input className={fieldClass} value={supplier} onChange={(event) => setSupplier(event.target.value)} /></Field>
       <Field label="Data"><input className={fieldClass} type="date" value={date} onChange={(event) => setDate(event.target.value)} /></Field>
       <Field label="Nota"><input className={fieldClass} value={note} onChange={(event) => setNote(event.target.value)} /></Field>
@@ -214,7 +214,7 @@ function ExpensesPanel({ expenses, onChanged }: { expenses: Expense[]; onChanged
             <option value="outros">Outros</option>
           </select>
         </Field>
-        <Field label="Valor"><input className={fieldClass} type="number" min={0} step="0.01" value={form.amount} onChange={(event) => setForm({ ...form, amount: Number(event.target.value) })} /></Field>
+        <Field label="Valor"><MoneyInput value={form.amount} onChange={(next) => setForm({ ...form, amount: next ?? 0 })} /></Field>
         <Field label="Data"><input className={fieldClass} type="date" value={form.spent_at} onChange={(event) => setForm({ ...form, spent_at: event.target.value })} /></Field>
         <div className="md:col-span-2 flex flex-wrap gap-2">
           <button className="btn-gold px-4 py-2">{form.id ? "Salvar alteração" : "Lançar gasto"}</button>
