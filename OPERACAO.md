@@ -24,7 +24,7 @@ A sessão precisa ser renovada depois dessa marcação.
 | `/admin/pedidos` | Status, rastreio, cancelamento (estoque volta sozinho) |
 | `/admin/orcamentos` | Empresas que falam fora do site: itens, preço especial, envio e conversão em pedido |
 | `/admin/produtos` | Catálogo, fotos no bucket `produtos`, estoque e custo |
-| `/admin/insumos` | Insumos, ficha técnica e produção de lote |
+| `/admin/insumos` | Insumos (editar e apagar), ficha técnica e produção de lote |
 | `/admin/compras` | Compra de insumo (cera, vidro) e gastos gerais (impressora, guilhotina, anúncio) |
 | `/admin/cupons` | Percentual, valor fixo ou frete grátis |
 | `/admin/conteudo` | Textos das páginas, benefícios, depoimentos |
@@ -32,7 +32,7 @@ A sessão precisa ser renovada depois dessa marcação.
 
 ## Compras vs gastos
 
-- **Insumo:** cera, essência, pavio, vidro. Cadastre em Insumos e lance a nota em Compras de insumos.
+- **Insumo:** cera, essência, pavio, vidro. Cadastre em Insumos e lance a nota em Compras de insumos. Dá para editar e apagar; se já tiver compra lançada, o painel bloqueia para não perder o histórico.
 - **Gasto:** impressora, guilhotina, anúncio, taxa do cartão. Aba Gastos gerais, categoria equipamento / marketing / taxas.
 - **Produto:** o que vai à vitrine. Não use Produtos para lançar máquina da loja.
 

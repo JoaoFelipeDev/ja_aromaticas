@@ -15,7 +15,13 @@ import type {
   Quote,
   Testimonial,
 } from "@/lib/admin/types";
-import { convertQuoteError, quoteStockGaps, quoteTotals, type QuoteItemInput, type QuoteSendChannel } from "@/lib/admin/quote";
+import {
+  convertQuoteError,
+  quoteStockGaps,
+  quoteTotals,
+  type QuoteItemInput,
+  type QuoteSendChannel,
+} from "@/lib/admin/quote";
 import { sendOrderReceived, sendQuoteSent } from "@/lib/email";
 import { createCheckoutPreference } from "@/lib/mercadopago";
 import { notifyOrderUpdated } from "@/lib/orders";
@@ -78,11 +84,18 @@ export const adjustProductStock = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
     if (!data.note.trim()) throw new Error("Informe o motivo do ajuste.");
-    const { data: product, error } = await supabase.from("products").select("id, stock").eq("id", data.id).single();
+    const { data: product, error } = await supabase
+      .from("products")
+      .select("id, stock")
+      .eq("id", data.id)
+      .single();
     if (error || !product) throw new Error(error?.message ?? "Produto não encontrado.");
     const next = Number(product.stock) + data.qty;
     if (next < 0) throw new Error("Estoque não pode ficar negativo.");
-    const { error: updateError } = await supabase.from("products").update({ stock: next }).eq("id", data.id);
+    const { error: updateError } = await supabase
+      .from("products")
+      .update({ stock: next })
+      .eq("id", data.id);
     if (updateError) throw new Error(updateError.message);
     const { error: moveError } = await supabase.from("stock_moves").insert({
       product_id: data.id,
@@ -135,6 +148,28 @@ export const saveSupply = createServerFn({ method: "POST" })
     return true;
   });
 
+export const deleteSupply = createServerFn({ method: "POST" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const { count, error: purchaseError } = await supabase
+      .from("purchases")
+      .select("id", { count: "exact", head: true })
+      .eq("supply_id", id);
+    if (purchaseError) throw new Error(purchaseError.message);
+    if ((count ?? 0) > 0) {
+      throw new Error("Esse insumo já tem compra lançada. Edite o nome se cadastrou errado.");
+    }
+    const { error: recipeError } = await supabase
+      .from("product_recipes")
+      .delete()
+      .eq("supply_id", id);
+    if (recipeError) throw new Error(recipeError.message);
+    const { error } = await supabase.from("supplies").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
 export const loadRecipes = createServerFn({ method: "GET" }).handler(async () => {
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase.from("product_recipes").select("*");
@@ -143,26 +178,42 @@ export const loadRecipes = createServerFn({ method: "GET" }).handler(async () =>
 });
 
 export const saveRecipe = createServerFn({ method: "POST" })
-  .validator((input: { product_id: string; lines: { supply_id: string; quantity_used: number }[] }) => input)
+  .validator(
+    (input: { product_id: string; lines: { supply_id: string; quantity_used: number }[] }) => input,
+  )
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
-    const { error: delError } = await supabase.from("product_recipes").delete().eq("product_id", data.product_id);
+    const { error: delError } = await supabase
+      .from("product_recipes")
+      .delete()
+      .eq("product_id", data.product_id);
     if (delError) throw new Error(delError.message);
     const rows = data.lines.filter((line) => line.supply_id && line.quantity_used > 0);
     if (rows.length) {
       const { error } = await supabase.from("product_recipes").insert(
-        rows.map((line) => ({ product_id: data.product_id, supply_id: line.supply_id, quantity_used: line.quantity_used })),
+        rows.map((line) => ({
+          product_id: data.product_id,
+          supply_id: line.supply_id,
+          quantity_used: line.quantity_used,
+        })),
       );
       if (error) throw new Error(error.message);
     }
     const { data: supplies } = await supabase.from("supplies").select("id, unit_cost");
-    const costMap = new Map((supplies ?? []).map((row) => [row.id as string, Number(row.unit_cost)]));
-    const cost = calculateRecipeCost(rows.map((line) => ({
-      quantityUsed: line.quantity_used,
-      unitCost: costMap.get(line.supply_id) ?? 0,
-      unitType: "UN",
-    })));
-    await supabase.from("products").update({ production_cost: Math.round(cost * 100) / 100 }).eq("id", data.product_id);
+    const costMap = new Map(
+      (supplies ?? []).map((row) => [row.id as string, Number(row.unit_cost)]),
+    );
+    const cost = calculateRecipeCost(
+      rows.map((line) => ({
+        quantityUsed: line.quantity_used,
+        unitCost: costMap.get(line.supply_id) ?? 0,
+        unitType: "UN",
+      })),
+    );
+    await supabase
+      .from("products")
+      .update({ production_cost: Math.round(cost * 100) / 100 })
+      .eq("id", data.product_id);
     return cost;
   });
 
@@ -170,7 +221,10 @@ export const produceBatch = createServerFn({ method: "POST" })
   .validator((input: { product_id: string; qty: number }) => input)
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
-    const { data: cost, error } = await supabase.rpc("produce_batch", { p_product_id: data.product_id, p_qty: data.qty });
+    const { data: cost, error } = await supabase.rpc("produce_batch", {
+      p_product_id: data.product_id,
+      p_qty: data.qty,
+    });
     if (error) throw new Error(error.message);
     return Number(cost);
   });
@@ -178,7 +232,10 @@ export const produceBatch = createServerFn({ method: "POST" })
 export const loadPurchases = createServerFn({ method: "GET" }).handler(async () => {
   const { supabase } = await requireAdmin();
   const [{ data: purchases, error }, { data: expenses, error: expenseError }] = await Promise.all([
-    supabase.from("purchases").select("*, supplies(name)").order("purchased_at", { ascending: false }),
+    supabase
+      .from("purchases")
+      .select("*, supplies(name)")
+      .order("purchased_at", { ascending: false }),
     supabase.from("expenses").select("*").order("spent_at", { ascending: false }),
   ]);
   if (error) throw new Error(error.message);
@@ -187,7 +244,16 @@ export const loadPurchases = createServerFn({ method: "GET" }).handler(async () 
 });
 
 export const recordPurchase = createServerFn({ method: "POST" })
-  .validator((input: { supply_id: string; packages: number; total_cost: number; supplier: string; note: string; purchased_at: string }) => input)
+  .validator(
+    (input: {
+      supply_id: string;
+      packages: number;
+      total_cost: number;
+      supplier: string;
+      note: string;
+      purchased_at: string;
+    }) => input,
+  )
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
     const { error } = await supabase.rpc("record_purchase", {
@@ -203,7 +269,14 @@ export const recordPurchase = createServerFn({ method: "POST" })
   });
 
 export const recordExpense = createServerFn({ method: "POST" })
-  .validator((input: { description: string; category: Expense["category"]; amount: number; spent_at: string }) => input)
+  .validator(
+    (input: {
+      description: string;
+      category: Expense["category"];
+      amount: number;
+      spent_at: string;
+    }) => input,
+  )
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
     const { error } = await supabase.from("expenses").insert({
@@ -217,7 +290,15 @@ export const recordExpense = createServerFn({ method: "POST" })
   });
 
 export const updateExpense = createServerFn({ method: "POST" })
-  .validator((input: { id: string; description: string; category: Expense["category"]; amount: number; spent_at: string }) => input)
+  .validator(
+    (input: {
+      id: string;
+      description: string;
+      category: Expense["category"];
+      amount: number;
+      spent_at: string;
+    }) => input,
+  )
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
     const { error } = await supabase
@@ -244,26 +325,43 @@ export const deleteExpense = createServerFn({ method: "POST" })
 
 export const loadAdminOrders = createServerFn({ method: "GET" }).handler(async () => {
   const { supabase } = await requireAdmin();
-  const { data, error } = await supabase.from("orders").select(orderSelect).order("created_at", { ascending: false });
+  const { data, error } = await supabase
+    .from("orders")
+    .select(orderSelect)
+    .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return ((data ?? []) as AdminOrder[]).map((order) => ({ ...order, order_items: order.order_items ?? [] }));
+  return ((data ?? []) as AdminOrder[]).map((order) => ({
+    ...order,
+    order_items: order.order_items ?? [],
+  }));
 });
 
 export const loadAdminOrder = createServerFn({ method: "GET" })
   .validator((id: string) => id)
   .handler(async ({ data: id }) => {
     const { supabase } = await requireAdmin();
-    const { data, error } = await supabase.from("orders").select(orderSelect).eq("id", id).maybeSingle();
+    const { data, error } = await supabase
+      .from("orders")
+      .select(orderSelect)
+      .eq("id", id)
+      .maybeSingle();
     if (error) throw new Error(error.message);
-    return data ? { ...(data as AdminOrder), order_items: (data as AdminOrder).order_items ?? [] } : null;
+    return data
+      ? { ...(data as AdminOrder), order_items: (data as AdminOrder).order_items ?? [] }
+      : null;
   });
 
 export const updateOrderStatus = createServerFn({ method: "POST" })
   .validator((input: { id: string; status: string; tracking_code?: string }) => input)
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
-    const { data: current, error: currentError } = await supabase.from("orders").select("status").eq("id", data.id).single();
-    if (currentError || !current) throw new Error(currentError?.message ?? "Pedido não encontrado.");
+    const { data: current, error: currentError } = await supabase
+      .from("orders")
+      .select("status")
+      .eq("id", data.id)
+      .single();
+    if (currentError || !current)
+      throw new Error(currentError?.message ?? "Pedido não encontrado.");
     const patch: Record<string, string | null> = { status: data.status };
     if (data.status === "enviado") {
       if (!data.tracking_code?.trim()) throw new Error("Informe o código de rastreio.");
@@ -279,7 +377,10 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
 
 export const loadCoupons = createServerFn({ method: "GET" }).handler(async () => {
   const { supabase } = await requireAdmin();
-  const { data, error } = await supabase.from("coupons").select("*").order("created_at", { ascending: false });
+  const { data, error } = await supabase
+    .from("coupons")
+    .select("*")
+    .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
   return (data ?? []) as Coupon[];
 });
@@ -326,7 +427,10 @@ export const loadAdminContent = createServerFn({ method: "GET" }).handler(async 
   ]);
   if (error) throw new Error(error.message);
   if (testError) throw new Error(testError.message);
-  return { contents: (contents ?? []) as SiteContent[], testimonials: (testimonials ?? []) as Testimonial[] };
+  return {
+    contents: (contents ?? []) as SiteContent[],
+    testimonials: (testimonials ?? []) as Testimonial[],
+  };
 });
 
 export const saveContent = createServerFn({ method: "POST" })
@@ -339,10 +443,25 @@ export const saveContent = createServerFn({ method: "POST" })
   });
 
 export const saveTestimonial = createServerFn({ method: "POST" })
-  .validator((input: { id?: string; name: string; city: string; text: string; active: boolean; sort_order: number }) => input)
+  .validator(
+    (input: {
+      id?: string;
+      name: string;
+      city: string;
+      text: string;
+      active: boolean;
+      sort_order: number;
+    }) => input,
+  )
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
-    const payload = { name: data.name.trim(), city: data.city.trim(), text: data.text.trim(), active: data.active, sort_order: data.sort_order };
+    const payload = {
+      name: data.name.trim(),
+      city: data.city.trim(),
+      text: data.text.trim(),
+      active: data.active,
+      sort_order: data.sort_order,
+    };
     const query = data.id
       ? supabase.from("testimonials").update(payload).eq("id", data.id)
       : supabase.from("testimonials").insert(payload);
@@ -371,23 +490,31 @@ export const loadAdminConfig = createServerFn({ method: "GET" }).handler(async (
   const companyRaw = (map.get("company") ?? {}) as Partial<CompanySettings>;
   return {
     company: { ...fallbackCompany, ...companyRaw },
-    announcement: typeof map.get("announcement") === "string" ? (map.get("announcement") as string) : "Frete grátis acima de R$ 299 • Parcele em até 6x",
+    announcement:
+      typeof map.get("announcement") === "string"
+        ? (map.get("announcement") as string)
+        : "Frete grátis acima de R$ 299 • Parcele em até 6x",
     freeShippingFrom: Number(map.get("free_shipping_from") ?? 299),
     mpFeePercent: Number(map.get("mp_fee_percent") ?? 4),
-    hero: (map.get("hero") ?? { title: "A arte de perfumar momentos", subtitle: "Velas de perfumaria artesanal, envoltas em ouro e afeto." }) as { title: string; subtitle: string },
+    hero: (map.get("hero") ?? {
+      title: "A arte de perfumar momentos",
+      subtitle: "Velas de perfumaria artesanal, envoltas em ouro e afeto.",
+    }) as { title: string; subtitle: string },
     rates: (rates ?? []) as ShippingRate[],
   };
 });
 
 export const saveAdminConfig = createServerFn({ method: "POST" })
-  .validator((input: {
-    company: CompanySettings;
-    announcement: string;
-    freeShippingFrom: number;
-    mpFeePercent: number;
-    hero: { title: string; subtitle: string };
-    rates: ShippingRate[];
-  }) => input)
+  .validator(
+    (input: {
+      company: CompanySettings;
+      announcement: string;
+      freeShippingFrom: number;
+      mpFeePercent: number;
+      hero: { title: string; subtitle: string };
+      rates: ShippingRate[];
+    }) => input,
+  )
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
     const { error } = await supabase.from("site_settings").upsert([
@@ -421,7 +548,10 @@ export const loadDashboard = createServerFn({ method: "POST" })
       { data: expenses },
       { data: settings },
     ] = await Promise.all([
-      supabase.from("orders").select("id,status,total,created_at,order_items(qty,unit_cost)").neq("status", "cancelado"),
+      supabase
+        .from("orders")
+        .select("id,status,total,created_at,order_items(qty,unit_cost)")
+        .neq("status", "cancelado"),
       supabase.from("products").select("id,name,stock,min_stock,price,production_cost"),
       supabase.from("supplies").select("id,name,stock_quantity,min_stock,unit_cost"),
       supabase.from("purchases").select("total_cost,purchased_at"),
@@ -432,7 +562,10 @@ export const loadDashboard = createServerFn({ method: "POST" })
 
     const paid = (orders ?? []).filter((order) => {
       const status = order.status as string;
-      return ["pago", "em_separacao", "enviado", "entregue"].includes(status) && isInBounds(order.created_at as string, bounds);
+      return (
+        ["pago", "em_separacao", "enviado", "entregue"].includes(status) &&
+        isInBounds(order.created_at as string, bounds)
+      );
     });
     const revenue = paid.reduce((sum, order) => sum + Number(order.total), 0);
     const cogs = paid.reduce((sum, order) => {
@@ -448,8 +581,16 @@ export const loadDashboard = createServerFn({ method: "POST" })
       .filter((row) => isInBounds(`${row.spent_at}T12:00:00`, bounds))
       .reduce((sum, row) => sum + Number(row.amount), 0);
     const inventory = calculateInventorySummary([
-      ...((products ?? []).map((row) => ({ stock: Number(row.stock), cost: Number(row.production_cost), price: Number(row.price) }))),
-      ...((supplies ?? []).map((row) => ({ stock: Number(row.stock_quantity), cost: Number(row.unit_cost), price: Number(row.unit_cost) }))),
+      ...(products ?? []).map((row) => ({
+        stock: Number(row.stock),
+        cost: Number(row.production_cost),
+        price: Number(row.price),
+      })),
+      ...(supplies ?? []).map((row) => ({
+        stock: Number(row.stock_quantity),
+        cost: Number(row.unit_cost),
+        price: Number(row.unit_cost),
+      })),
     ]);
 
     return {
@@ -462,8 +603,20 @@ export const loadDashboard = createServerFn({ method: "POST" })
       net: revenue - cogs - fees - purchaseTotal - expenseTotal,
       ticket: paid.length ? revenue / paid.length : 0,
       inventory,
-      lowProducts: (products ?? []).filter((row) => Number(row.stock) <= Number(row.min_stock)).map((row) => ({ id: row.id as string, name: row.name as string, stock: Number(row.stock) })),
-      lowSupplies: (supplies ?? []).filter((row) => Number(row.stock_quantity) <= Number(row.min_stock)).map((row) => ({ id: row.id as string, name: row.name as string, stock: Number(row.stock_quantity) })),
+      lowProducts: (products ?? [])
+        .filter((row) => Number(row.stock) <= Number(row.min_stock))
+        .map((row) => ({
+          id: row.id as string,
+          name: row.name as string,
+          stock: Number(row.stock),
+        })),
+      lowSupplies: (supplies ?? [])
+        .filter((row) => Number(row.stock_quantity) <= Number(row.min_stock))
+        .map((row) => ({
+          id: row.id as string,
+          name: row.name as string,
+          stock: Number(row.stock_quantity),
+        })),
       waiting: (orders ?? []).filter((order) => order.status === "pago").length,
     };
   });
@@ -494,9 +647,15 @@ export type QuoteInput = {
 
 export const loadQuotes = createServerFn({ method: "GET" }).handler(async () => {
   const { supabase } = await requireAdmin();
-  const { data, error } = await supabase.from("quotes").select(quoteSelect).order("created_at", { ascending: false });
+  const { data, error } = await supabase
+    .from("quotes")
+    .select(quoteSelect)
+    .order("created_at", { ascending: false });
   if (error) throw new Error(error.message);
-  return ((data ?? []) as Quote[]).map((quote) => ({ ...quote, quote_items: quote.quote_items ?? [] }));
+  return ((data ?? []) as Quote[]).map((quote) => ({
+    ...quote,
+    quote_items: quote.quote_items ?? [],
+  }));
 });
 
 export const loadQuote = createServerFn({ method: "GET" })
@@ -519,10 +678,14 @@ export const createQuote = createServerFn({ method: "POST" }).handler(async () =
   const { supabase } = await requireAdmin();
   const validUntil = new Date();
   validUntil.setDate(validUntil.getDate() + 15);
-  const { data, error } = await supabase.from("quotes").insert({
-    company_name: "",
-    valid_until: validUntil.toISOString().slice(0, 10),
-  }).select("id").single();
+  const { data, error } = await supabase
+    .from("quotes")
+    .insert({
+      company_name: "",
+      valid_until: validUntil.toISOString().slice(0, 10),
+    })
+    .select("id")
+    .single();
   if (error || !data) throw new Error(error?.message ?? "Não criou o orçamento.");
   return data.id as string;
 });
@@ -531,39 +694,54 @@ export const saveQuote = createServerFn({ method: "POST" })
   .validator((input: QuoteInput) => input)
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
-    const { data: current, error: currentError } = await supabase.from("quotes").select("id, status").eq("id", data.id).single();
-    if (currentError || !current) throw new Error(currentError?.message ?? "Orçamento não encontrado.");
+    const { data: current, error: currentError } = await supabase
+      .from("quotes")
+      .select("id, status")
+      .eq("id", data.id)
+      .single();
+    if (currentError || !current)
+      throw new Error(currentError?.message ?? "Orçamento não encontrado.");
     if (current.status === "convertido" || current.status === "recusado") {
       throw new Error("Este orçamento não pode mais ser editado.");
     }
     const items = data.items
       .filter((item) => item.product_id && item.qty > 0)
-      .map((item) => ({ ...item, qty: Math.max(1, Math.round(item.qty)), unit_price: Math.max(0, Math.round(item.unit_price)) }));
+      .map((item) => ({
+        ...item,
+        qty: Math.max(1, Math.round(item.qty)),
+        unit_price: Math.max(0, Math.round(item.unit_price)),
+      }));
     const totals = quoteTotals(items, data.shipping_cost, data.discount);
-    const { error } = await supabase.from("quotes").update({
-      company_name: data.company_name.trim(),
-      contact_name: data.contact_name.trim(),
-      email: data.email.trim().toLowerCase(),
-      phone: digitsOnly(data.phone),
-      cnpj: digitsOnly(data.cnpj),
-      address_line: data.address_line.trim(),
-      address_number: data.address_number.trim(),
-      complement: data.complement.trim() || null,
-      neighborhood: data.neighborhood.trim(),
-      city: data.city.trim(),
-      state: data.state.trim().toUpperCase(),
-      zip: digitsOnly(data.zip),
-      note: data.note.trim() || null,
-      shipping_cost: Math.max(0, Math.round(data.shipping_cost)),
-      shipping_carrier: data.shipping_carrier,
-      discount: Math.max(0, Math.round(data.discount)),
-      valid_until: data.valid_until,
-      subtotal: totals.subtotal,
-      total: totals.total,
-      updated_at: new Date().toISOString(),
-    }).eq("id", data.id);
+    const { error } = await supabase
+      .from("quotes")
+      .update({
+        company_name: data.company_name.trim(),
+        contact_name: data.contact_name.trim(),
+        email: data.email.trim().toLowerCase(),
+        phone: digitsOnly(data.phone),
+        cnpj: digitsOnly(data.cnpj),
+        address_line: data.address_line.trim(),
+        address_number: data.address_number.trim(),
+        complement: data.complement.trim() || null,
+        neighborhood: data.neighborhood.trim(),
+        city: data.city.trim(),
+        state: data.state.trim().toUpperCase(),
+        zip: digitsOnly(data.zip),
+        note: data.note.trim() || null,
+        shipping_cost: Math.max(0, Math.round(data.shipping_cost)),
+        shipping_carrier: data.shipping_carrier,
+        discount: Math.max(0, Math.round(data.discount)),
+        valid_until: data.valid_until,
+        subtotal: totals.subtotal,
+        total: totals.total,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.id);
     if (error) throw new Error(error.message);
-    const { error: clearError } = await supabase.from("quote_items").delete().eq("quote_id", data.id);
+    const { error: clearError } = await supabase
+      .from("quote_items")
+      .delete()
+      .eq("quote_id", data.id);
     if (clearError) throw new Error(clearError.message);
     if (items.length) {
       const { error: itemError } = await supabase.from("quote_items").insert(
@@ -585,7 +763,11 @@ export const setQuoteStatus = createServerFn({ method: "POST" })
   .validator((input: { id: string; status: Quote["status"]; channel?: QuoteSendChannel }) => input)
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
-    const { data: quote, error } = await supabase.from("quotes").select(quoteSelect).eq("id", data.id).single();
+    const { data: quote, error } = await supabase
+      .from("quotes")
+      .select(quoteSelect)
+      .eq("id", data.id)
+      .single();
     if (error || !quote) throw new Error(error?.message ?? "Orçamento não encontrado.");
     const current = quote as Quote;
     if (current.status === "convertido") throw new Error("Orçamento já virou pedido.");
@@ -602,11 +784,16 @@ export const setQuoteStatus = createServerFn({ method: "POST" })
       } else {
         const sent = await sendQuoteSent({ ...current, quote_items: current.quote_items ?? [] });
         if (!sent) {
-          throw new Error("O e-mail da loja ainda não está ligado. Envie pelo WhatsApp ou baixe o PDF.");
+          throw new Error(
+            "O e-mail da loja ainda não está ligado. Envie pelo WhatsApp ou baixe o PDF.",
+          );
         }
       }
     }
-    const { error: updateError } = await supabase.from("quotes").update({ status: data.status, updated_at: new Date().toISOString() }).eq("id", data.id);
+    const { error: updateError } = await supabase
+      .from("quotes")
+      .update({ status: data.status, updated_at: new Date().toISOString() })
+      .eq("id", data.id);
     if (updateError) throw new Error(updateError.message);
     return true;
   });
@@ -618,11 +805,21 @@ export const convertQuote = createServerFn({ method: "POST" })
     const { data: quote } = await supabase.from("quotes").select(quoteSelect).eq("id", id).single();
     const current = quote as Quote | null;
     const { data: catalog } = await supabase.from("products").select("id, stock");
-    const shortages = quoteStockGaps(current?.quote_items ?? [], (catalog ?? []) as { id: string; stock: number }[]);
+    const shortages = quoteStockGaps(
+      current?.quote_items ?? [],
+      (catalog ?? []) as { id: string; stock: number }[],
+    );
     const { data: orderId, error } = await supabase.rpc("convert_quote", { p_quote_id: id });
-    if (error || typeof orderId !== "string") throw new Error(convertQuoteError(error?.message ?? "Não converteu o orçamento."));
-    const { data: order } = await supabase.from("orders").select(`${orderSelect}, access_token`).eq("id", orderId).single();
-    const items = ((order?.order_items as { name: string; qty: number; unit_price: number }[] | null) ?? []).map((item) => ({
+    if (error || typeof orderId !== "string")
+      throw new Error(convertQuoteError(error?.message ?? "Não converteu o orçamento."));
+    const { data: order } = await supabase
+      .from("orders")
+      .select(`${orderSelect}, access_token`)
+      .eq("id", orderId)
+      .single();
+    const items = (
+      (order?.order_items as { name: string; qty: number; unit_price: number }[] | null) ?? []
+    ).map((item) => ({
       title: item.name,
       quantity: item.qty,
       unit_price: item.unit_price,
@@ -641,7 +838,10 @@ export const convertQuote = createServerFn({ method: "POST" })
       ...(accessToken ? { accessToken } : {}),
     });
     if (preference?.checkoutUrl) {
-      await supabase.from("orders").update({ payment_url: preference.checkoutUrl }).eq("id", orderId);
+      await supabase
+        .from("orders")
+        .update({ payment_url: preference.checkoutUrl })
+        .eq("id", orderId);
     }
     void sendOrderReceived({
       id: orderId,
@@ -651,7 +851,8 @@ export const convertQuote = createServerFn({ method: "POST" })
       subtotal: order?.subtotal ?? 0,
       shipping_cost: order?.shipping_cost ?? 0,
       total: order?.total ?? 0,
-      items: (order?.order_items as { name: string; qty: number; unit_price: number }[] | null) ?? [],
+      items:
+        (order?.order_items as { name: string; qty: number; unit_price: number }[] | null) ?? [],
       access_token: accessToken,
     });
     return { orderId, paymentUrl: preference?.checkoutUrl ?? null, shortages };

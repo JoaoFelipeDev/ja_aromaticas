@@ -1,13 +1,33 @@
 import { Link, createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
-import { AdminShell, Field, MarginBadge, Money, MoneyInput, fieldClass } from "@/components/admin/ui";
-import { loadAdminProducts, loadRecipes, loadSupplies, produceBatch, saveRecipe, saveSupply, type SupplyInput } from "@/lib/admin/api";
+import {
+  AdminShell,
+  Field,
+  MarginBadge,
+  Money,
+  MoneyInput,
+  fieldClass,
+} from "@/components/admin/ui";
+import {
+  deleteSupply,
+  loadAdminProducts,
+  loadRecipes,
+  loadSupplies,
+  produceBatch,
+  saveRecipe,
+  saveSupply,
+  type SupplyInput,
+} from "@/lib/admin/api";
 import { calculateProfitMargin, calculateRecipeCost } from "@/lib/admin/finance";
 import type { RecipeLine, Supply } from "@/lib/admin/types";
 
 export const Route = createFileRoute("/admin/insumos")({
   loader: async () => {
-    const [supplies, recipes, products] = await Promise.all([loadSupplies(), loadRecipes(), loadAdminProducts()]);
+    const [supplies, recipes, products] = await Promise.all([
+      loadSupplies(),
+      loadRecipes(),
+      loadAdminProducts(),
+    ]);
     return { supplies, recipes, products };
   },
   head: () => ({ meta: [{ title: "Insumos — Admin JS Aromas" }] }),
@@ -35,36 +55,123 @@ function Insumos() {
   const [qty, setQty] = useState(1);
   const [message, setMessage] = useState<string | null>(null);
 
-  const productRecipes = useMemo(() => recipes.filter((row) => row.product_id === productId), [recipes, productId]);
+  const productRecipes = useMemo(
+    () => recipes.filter((row) => row.product_id === productId),
+    [recipes, productId],
+  );
   const product = products.find((row) => row.id === productId);
-  const cost = calculateRecipeCost(lines.length ? lines.map(toCost(supplies)) : productRecipes.map(toCost(supplies)));
+  const cost = calculateRecipeCost(
+    lines.length ? lines.map(toCost(supplies)) : productRecipes.map(toCost(supplies)),
+  );
   const margin = calculateProfitMargin(product?.price ?? 0, cost);
 
   const openRecipe = (id: string) => {
     setProductId(id);
-    setLines(recipes.filter((row) => row.product_id === id).map((row) => ({ supply_id: row.supply_id, quantity_used: Number(row.quantity_used) })));
+    setLines(
+      recipes
+        .filter((row) => row.product_id === id)
+        .map((row) => ({ supply_id: row.supply_id, quantity_used: Number(row.quantity_used) })),
+    );
+  };
+
+  const refresh = async () => {
+    const [nextSupplies, nextRecipes] = await Promise.all([loadSupplies(), loadRecipes()]);
+    setSupplies(nextSupplies);
+    setRecipes(nextRecipes);
+    setLines(
+      nextRecipes
+        .filter((row) => row.product_id === productId)
+        .map((row) => ({ supply_id: row.supply_id, quantity_used: Number(row.quantity_used) })),
+    );
+  };
+
+  const remove = async (supply: Supply) => {
+    if (
+      !window.confirm(
+        `Apagar o insumo “${supply.name}”? Se estiver numa ficha, sai da ficha. Isso não dá para desfazer.`,
+      )
+    )
+      return;
+    try {
+      await deleteSupply({ data: supply.id });
+      if (editing?.id === supply.id) setEditing(null);
+      await refresh();
+      setMessage("Insumo apagado.");
+    } catch (err: unknown) {
+      setMessage(err instanceof Error ? err.message : "Não apagou o insumo.");
+    }
   };
 
   return (
-    <AdminShell title="Insumos e fichas" actions={<button type="button" className="btn-gold px-4 py-2" onClick={() => setEditing({ ...emptySupply })}>Novo insumo</button>}>
+    <AdminShell
+      title="Insumos e fichas"
+      actions={
+        <button
+          type="button"
+          className="btn-gold px-4 py-2"
+          onClick={() => setEditing({ ...emptySupply })}
+        >
+          Novo insumo
+        </button>
+      }
+    >
       <p className="mb-8 max-w-2xl text-sm text-muted-foreground">
-        Insumo é matéria-prima da vela: cera, essência, pavio, vidro. Impressora, guilhotina e anúncio não entram aqui — lance em{" "}
-        <Link to="/admin/compras" search={{ aba: "gastos" }} className="text-gold-deep">Gastos gerais</Link>.
+        Insumo é matéria-prima da vela: cera, essência, pavio, vidro. Impressora, guilhotina e
+        anúncio não entram aqui — lance em{" "}
+        <Link to="/admin/compras" search={{ aba: "gastos" }} className="text-gold-deep">
+          Gastos gerais
+        </Link>
+        .
       </p>
       <div className="grid gap-10 lg:grid-cols-2">
         <section>
           <h2 className="font-serif text-2xl">Insumos</h2>
           <table className="mt-4 w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
-              <tr><th className="py-2">Nome</th><th>Custo un.</th><th>Estoque</th><th /></tr>
+              <tr>
+                <th className="py-2">Nome</th>
+                <th>Custo un.</th>
+                <th>Estoque</th>
+                <th />
+              </tr>
             </thead>
             <tbody>
               {supplies.map((supply) => (
                 <tr key={supply.id} className="border-t border-gold/15">
-                  <td className="py-3">{supply.name}<p className="text-xs text-muted-foreground">{supply.category} · {supply.unit_type}</p></td>
-                  <td><Money value={Number(supply.unit_cost)} /></td>
-                  <td className={Number(supply.stock_quantity) <= Number(supply.min_stock) ? "text-rose-700" : ""}>{Number(supply.stock_quantity)}</td>
-                  <td className="text-right"><button type="button" className="text-gold-deep" onClick={() => setEditing({ ...supply, id: supply.id })}>Editar</button></td>
+                  <td className="py-3">
+                    {supply.name}
+                    <p className="text-xs text-muted-foreground">
+                      {supply.category} · {supply.unit_type}
+                    </p>
+                  </td>
+                  <td>
+                    <Money value={Number(supply.unit_cost)} />
+                  </td>
+                  <td
+                    className={
+                      Number(supply.stock_quantity) <= Number(supply.min_stock)
+                        ? "text-rose-700"
+                        : ""
+                    }
+                  >
+                    {Number(supply.stock_quantity)}
+                  </td>
+                  <td className="whitespace-nowrap text-right">
+                    <button
+                      type="button"
+                      className="text-gold-deep"
+                      onClick={() => setEditing({ ...supply, id: supply.id })}
+                    >
+                      Editar
+                    </button>
+                    <button
+                      type="button"
+                      className="ml-3 text-rose-700"
+                      onClick={() => void remove(supply)}
+                    >
+                      Apagar
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -72,32 +179,71 @@ function Insumos() {
         </section>
         <section>
           <h2 className="font-serif text-2xl">Ficha técnica</h2>
-          <select className={`${fieldClass} mt-4`} value={productId} onChange={(event) => openRecipe(event.target.value)}>
-            {products.map((row) => <option key={row.id} value={row.id}>{row.name}</option>)}
+          <select
+            className={`${fieldClass} mt-4`}
+            value={productId}
+            onChange={(event) => openRecipe(event.target.value)}
+          >
+            {products.map((row) => (
+              <option key={row.id} value={row.id}>
+                {row.name}
+              </option>
+            ))}
           </select>
           <div className="mt-4 space-y-3">
             {(lines.length ? lines : [{ supply_id: "", quantity_used: 0 }]).map((line, index) => (
               <div key={`${line.supply_id}-${index}`} className="grid grid-cols-[1fr_7rem] gap-2">
-                <select className={fieldClass} value={line.supply_id} onChange={(event) => {
-                  const next = [...(lines.length ? lines : [{ supply_id: "", quantity_used: 0 }])];
-                  next[index] = { ...next[index]!, supply_id: event.target.value };
-                  setLines(next);
-                }}>
+                <select
+                  className={fieldClass}
+                  value={line.supply_id}
+                  onChange={(event) => {
+                    const next = [
+                      ...(lines.length ? lines : [{ supply_id: "", quantity_used: 0 }]),
+                    ];
+                    next[index] = { ...next[index]!, supply_id: event.target.value };
+                    setLines(next);
+                  }}
+                >
                   <option value="">Insumo</option>
-                  {supplies.map((supply) => <option key={supply.id} value={supply.id}>{supply.name}</option>)}
+                  {supplies.map((supply) => (
+                    <option key={supply.id} value={supply.id}>
+                      {supply.name}
+                    </option>
+                  ))}
                 </select>
-                <input className={fieldClass} type="number" min={0} step="0.01" value={line.quantity_used} onChange={(event) => {
-                  const next = [...(lines.length ? lines : [{ supply_id: "", quantity_used: 0 }])];
-                  next[index] = { ...next[index]!, quantity_used: Number(event.target.value) };
-                  setLines(next);
-                }} />
+                <input
+                  className={fieldClass}
+                  type="number"
+                  min={0}
+                  step="0.01"
+                  value={line.quantity_used}
+                  onChange={(event) => {
+                    const next = [
+                      ...(lines.length ? lines : [{ supply_id: "", quantity_used: 0 }]),
+                    ];
+                    next[index] = { ...next[index]!, quantity_used: Number(event.target.value) };
+                    setLines(next);
+                  }}
+                />
               </div>
             ))}
-            <button type="button" className="text-sm text-gold-deep" onClick={() => setLines([...(lines.length ? lines : []), { supply_id: "", quantity_used: 0 }])}>+ linha</button>
+            <button
+              type="button"
+              className="text-sm text-gold-deep"
+              onClick={() =>
+                setLines([...(lines.length ? lines : []), { supply_id: "", quantity_used: 0 }])
+              }
+            >
+              + linha
+            </button>
           </div>
-          <p className="mt-4 text-sm">Custo de produção: <Money value={cost} /></p>
+          <p className="mt-4 text-sm">
+            Custo de produção: <Money value={cost} />
+          </p>
           {product && (
-            <p className="mt-1 text-sm">Margem: <MarginBadge margin={margin} /> {margin < 20 ? "· margem baixa" : ""}</p>
+            <p className="mt-1 text-sm">
+              Margem: <MarginBadge margin={margin} /> {margin < 20 ? "· margem baixa" : ""}
+            </p>
           )}
           <div className="mt-4 flex flex-wrap gap-3">
             <button
@@ -112,15 +258,27 @@ function Insumos() {
             >
               Salvar ficha
             </button>
-            <input className={`${fieldClass} w-24`} type="number" min={1} value={qty} onChange={(event) => setQty(Number(event.target.value))} />
+            <input
+              className={`${fieldClass} w-24`}
+              type="number"
+              min={1}
+              value={qty}
+              onChange={(event) => setQty(Number(event.target.value))}
+            />
             <button
               type="button"
               className="btn-outline-gold px-5 py-2"
               onClick={() => {
-                void produceBatch({ data: { product_id: productId, qty } }).then((batchCost) => {
-                  setMessage(`Lote produzido. Custo unitário ${batchCost.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`);
-                  void loadSupplies().then(setSupplies);
-                }).catch((err: unknown) => setMessage(err instanceof Error ? err.message : "Produção falhou."));
+                void produceBatch({ data: { product_id: productId, qty } })
+                  .then((batchCost) => {
+                    setMessage(
+                      `Lote produzido. Custo unitário ${batchCost.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}.`,
+                    );
+                    void loadSupplies().then(setSupplies);
+                  })
+                  .catch((err: unknown) =>
+                    setMessage(err instanceof Error ? err.message : "Produção falhou."),
+                  );
               }}
             >
               Produzir lote
@@ -134,8 +292,13 @@ function Insumos() {
           value={editing}
           onClose={() => setEditing(null)}
           onSaved={async () => {
-            setSupplies(await loadSupplies());
+            await refresh();
             setEditing(null);
+          }}
+          onDeleted={async () => {
+            setEditing(null);
+            await refresh();
+            setMessage("Insumo apagado.");
           }}
         />
       )}
@@ -144,16 +307,51 @@ function Insumos() {
 }
 
 function toCost(supplies: Supply[]) {
-  return (line: Pick<RecipeLine, "supply_id" | "quantity_used"> | { supply_id: string; quantity_used: number }) => {
+  return (
+    line:
+      | Pick<RecipeLine, "supply_id" | "quantity_used">
+      | { supply_id: string; quantity_used: number },
+  ) => {
     const supply = supplies.find((row) => row.id === line.supply_id);
-    return { quantityUsed: Number(line.quantity_used), unitCost: Number(supply?.unit_cost ?? 0), unitType: supply?.unit_type ?? "UN" };
+    return {
+      quantityUsed: Number(line.quantity_used),
+      unitCost: Number(supply?.unit_cost ?? 0),
+      unitType: supply?.unit_type ?? "UN",
+    };
   };
 }
 
-function SupplyForm({ value, onClose, onSaved }: { value: SupplyInput; onClose: () => void; onSaved: () => Promise<void> }) {
+function SupplyForm({
+  value,
+  onClose,
+  onSaved,
+  onDeleted,
+}: {
+  value: SupplyInput;
+  onClose: () => void;
+  onSaved: () => Promise<void>;
+  onDeleted: () => Promise<void>;
+}) {
   const [form, setForm] = useState(value);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const remove = async () => {
+    if (!form.id) return;
+    if (
+      !window.confirm(
+        `Apagar o insumo “${form.name}”? Se estiver numa ficha, sai da ficha. Isso não dá para desfazer.`,
+      )
+    )
+      return;
+    setPending(true);
+    try {
+      await deleteSupply({ data: form.id });
+      await onDeleted();
+    } catch (err: unknown) {
+      setPending(false);
+      setError(err instanceof Error ? err.message : "Não apagou.");
+    }
+  };
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-cafe/40 px-4">
       <form
@@ -161,18 +359,33 @@ function SupplyForm({ value, onClose, onSaved }: { value: SupplyInput; onClose: 
         onSubmit={(event) => {
           event.preventDefault();
           setPending(true);
-          void saveSupply({ data: form }).then(onSaved).catch((err: unknown) => {
-            setPending(false);
-            setError(err instanceof Error ? err.message : "Não salvou.");
-          });
+          void saveSupply({ data: form })
+            .then(onSaved)
+            .catch((err: unknown) => {
+              setPending(false);
+              setError(err instanceof Error ? err.message : "Não salvou.");
+            });
         }}
       >
         <h2 className="font-serif text-3xl">{form.id ? "Editar insumo" : "Novo insumo"}</h2>
         <div className="mt-4 grid gap-4">
-          <Field label="Nome"><input className={fieldClass} required value={form.name} onChange={(event) => setForm({ ...form, name: event.target.value })} /></Field>
+          <Field label="Nome">
+            <input
+              className={fieldClass}
+              required
+              value={form.name}
+              onChange={(event) => setForm({ ...form, name: event.target.value })}
+            />
+          </Field>
           <div className="grid grid-cols-2 gap-3">
             <Field label="Categoria">
-              <select className={fieldClass} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value as SupplyInput["category"] })}>
+              <select
+                className={fieldClass}
+                value={form.category}
+                onChange={(event) =>
+                  setForm({ ...form, category: event.target.value as SupplyInput["category"] })
+                }
+              >
                 <option value="cera">Cera</option>
                 <option value="essencia">Essência</option>
                 <option value="pavio">Pavio</option>
@@ -182,7 +395,13 @@ function SupplyForm({ value, onClose, onSaved }: { value: SupplyInput; onClose: 
               </select>
             </Field>
             <Field label="Unidade">
-              <select className={fieldClass} value={form.unit_type} onChange={(event) => setForm({ ...form, unit_type: event.target.value as SupplyInput["unit_type"] })}>
+              <select
+                className={fieldClass}
+                value={form.unit_type}
+                onChange={(event) =>
+                  setForm({ ...form, unit_type: event.target.value as SupplyInput["unit_type"] })
+                }
+              >
                 <option value="UN">UN</option>
                 <option value="ML">ML</option>
                 <option value="G">G</option>
@@ -190,15 +409,59 @@ function SupplyForm({ value, onClose, onSaved }: { value: SupplyInput; onClose: 
               </select>
             </Field>
           </div>
-          <Field label="Preço da embalagem"><MoneyInput value={form.purchase_price} onChange={(next) => setForm({ ...form, purchase_price: next ?? 0 })} /></Field>
-          <Field label="Quantidade da embalagem"><input className={fieldClass} type="number" min={0.001} step="0.001" value={form.package_quantity} onChange={(event) => setForm({ ...form, package_quantity: Number(event.target.value) })} /></Field>
-          <Field label="Estoque"><input className={fieldClass} type="number" value={form.stock_quantity} onChange={(event) => setForm({ ...form, stock_quantity: Number(event.target.value) })} /></Field>
-          <Field label="Mínimo"><input className={fieldClass} type="number" value={form.min_stock} onChange={(event) => setForm({ ...form, min_stock: Number(event.target.value) })} /></Field>
+          <Field label="Preço da embalagem">
+            <MoneyInput
+              value={form.purchase_price}
+              onChange={(next) => setForm({ ...form, purchase_price: next ?? 0 })}
+            />
+          </Field>
+          <Field label="Quantidade da embalagem">
+            <input
+              className={fieldClass}
+              type="number"
+              min={0.001}
+              step="0.001"
+              value={form.package_quantity}
+              onChange={(event) =>
+                setForm({ ...form, package_quantity: Number(event.target.value) })
+              }
+            />
+          </Field>
+          <Field label="Estoque">
+            <input
+              className={fieldClass}
+              type="number"
+              value={form.stock_quantity}
+              onChange={(event) => setForm({ ...form, stock_quantity: Number(event.target.value) })}
+            />
+          </Field>
+          <Field label="Mínimo">
+            <input
+              className={fieldClass}
+              type="number"
+              value={form.min_stock}
+              onChange={(event) => setForm({ ...form, min_stock: Number(event.target.value) })}
+            />
+          </Field>
         </div>
         {error && <p className="mt-3 text-sm text-destructive">{error}</p>}
         <div className="mt-6 flex justify-end gap-3">
-          <button type="button" onClick={onClose}>Cancelar</button>
-          <button className="btn-gold px-5 py-2" disabled={pending}>{pending ? "Salvando…" : "Salvar"}</button>
+          {form.id && (
+            <button
+              type="button"
+              className="mr-auto text-rose-700"
+              disabled={pending}
+              onClick={() => void remove()}
+            >
+              Apagar
+            </button>
+          )}
+          <button type="button" onClick={onClose}>
+            Cancelar
+          </button>
+          <button className="btn-gold px-5 py-2" disabled={pending}>
+            {pending ? "Salvando…" : "Salvar"}
+          </button>
         </div>
       </form>
     </div>
