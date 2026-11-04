@@ -1,6 +1,5 @@
 import { toPng } from "html-to-image";
 import { jsPDF } from "jspdf";
-import { quoteWhatsAppUrl } from "@/lib/admin/quote";
 
 const A4_WIDTH_MM = 210;
 const A4_HEIGHT_MM = 297;
@@ -49,46 +48,40 @@ function downloadBlob(blob: Blob, filename: string) {
   const link = document.createElement("a");
   link.href = href;
   link.download = filename;
+  document.body.append(link);
   link.click();
+  link.remove();
   window.setTimeout(() => URL.revokeObjectURL(href), 1500);
+}
+
+export function canShareQuotePdf() {
+  try {
+    const file = new File(["orcamento"], "orcamento.pdf", { type: "application/pdf" });
+    return Boolean(navigator.share && navigator.canShare?.({ files: [file] }));
+  } catch {
+    return false;
+  }
 }
 
 export async function sendQuotePdfOnWhatsApp({
   blob,
   filename,
-  phone,
   message,
-  preview,
 }: {
   blob: Blob;
   filename: string;
-  phone: string;
   message: string;
-  preview?: Window | null;
 }) {
   const file = new File([blob], filename, { type: "application/pdf" });
-  const share = { files: [file], text: message, title: filename };
-  if (navigator.share && navigator.canShare?.(share)) {
+  if (navigator.share && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share(share);
-      preview?.close();
+      await navigator.share({ files: [file], text: message, title: filename });
       return "shared" as const;
     } catch (error) {
-      if (error instanceof Error && error.name === "AbortError") {
-        preview?.close();
-        throw error;
-      }
+      if (error instanceof Error && error.name === "AbortError") throw error;
     }
   }
   downloadBlob(blob, filename);
-  const url = quoteWhatsAppUrl(phone, message);
-  if (url && preview && !preview.closed) {
-    preview.location.href = url;
-  } else if (url) {
-    window.open(url, "_blank", "noopener,noreferrer");
-  } else {
-    preview?.close();
-  }
   return "downloaded" as const;
 }
 

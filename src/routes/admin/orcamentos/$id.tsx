@@ -9,7 +9,12 @@ import {
   setQuoteStatus,
   type QuoteInput,
 } from "@/lib/admin/api";
-import { downloadQuotePdf, renderQuotePdf, sendQuotePdfOnWhatsApp } from "@/lib/admin/quote-pdf";
+import {
+  canShareQuotePdf,
+  downloadQuotePdf,
+  renderQuotePdf,
+  sendQuotePdfOnWhatsApp,
+} from "@/lib/admin/quote-pdf";
 import {
   convertQuoteError,
   quotePdfFilename,
@@ -184,18 +189,18 @@ function Orcamento() {
             setMessage("Não montou o PDF. Recarregue a página e tente de novo.");
             return;
           }
-          const preview = window.open("about:blank", "whatsapp-orcamento");
+          if (!canShareQuotePdf()) {
+            window.open(url, "_blank", "noopener,noreferrer");
+          }
           try {
+            setMessage("Preparando o PDF…");
             const blob = await renderQuotePdf(printRef.current);
             whatsappMode = await sendQuotePdfOnWhatsApp({
               blob,
               filename: quotePdfFilename(form.company_name),
-              phone: form.phone,
               message: caption,
-              preview,
             });
           } catch (error) {
-            preview?.close();
             if (error instanceof Error && error.name === "AbortError") {
               setMessage("Envio pelo WhatsApp cancelado.");
               return;
@@ -608,7 +613,7 @@ function Orcamento() {
                   PDF no WhatsApp
                 </button>
                 <p className="text-xs text-muted-foreground">
-                  Abre a conversa com a mensagem. No computador, anexe o PDF baixado pelo clipe.
+                  Abre o WhatsApp com a mensagem. O PDF baixa em seguida: anexe pelo clipe.
                 </p>
               </div>
             )}
