@@ -9,12 +9,7 @@ import {
   setQuoteStatus,
   type QuoteInput,
 } from "@/lib/admin/api";
-import {
-  canShareQuotePdf,
-  downloadQuotePdf,
-  renderQuotePdf,
-  sendQuotePdfOnWhatsApp,
-} from "@/lib/admin/quote-pdf";
+import { downloadQuotePdf, renderQuotePdf, sendQuotePdfOnWhatsApp } from "@/lib/admin/quote-pdf";
 import {
   convertQuoteError,
   quotePdfFilename,
@@ -189,9 +184,7 @@ function Orcamento() {
             setMessage("Não montou o PDF. Recarregue a página e tente de novo.");
             return;
           }
-          if (!canShareQuotePdf()) {
-            window.open(url, "_blank", "noopener,noreferrer");
-          }
+          window.open(url, "_blank", "noopener,noreferrer");
           try {
             setMessage("Preparando o PDF…");
             const blob = await renderQuotePdf(printRef.current);
@@ -221,8 +214,8 @@ function Orcamento() {
         next === "enviado"
           ? channel === "whatsapp"
             ? whatsappMode === "shared"
-              ? "WhatsApp aberto com a mensagem e o PDF. Confira e envie."
-              : "O PDF baixou. No WhatsApp, clique no clipe e anexe o arquivo. A mensagem já vai preenchida."
+              ? "Conversa da empresa aberta. No Share, escolha WhatsApp e envie o PDF para o mesmo contato."
+              : "Conversa da empresa aberta. Anexe o PDF baixado pelo clipe."
             : "Orçamento enviado por e-mail."
           : `Status: ${quoteStatusLabel[next]}.`,
       );
@@ -613,7 +606,7 @@ function Orcamento() {
                   PDF no WhatsApp
                 </button>
                 <p className="text-xs text-muted-foreground">
-                  Abre o WhatsApp com a mensagem. O PDF baixa em seguida: anexe pelo clipe.
+                  Abre a conversa do WhatsApp que está no orçamento. O PDF vai no Share em seguida.
                 </p>
               </div>
             )}

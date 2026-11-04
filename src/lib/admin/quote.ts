@@ -104,5 +104,5 @@ Para aceitar, responda esta conversa.`;
 export function quoteWhatsAppUrl(phone: string, message: string) {
   const number = toWhatsAppPhone(phone);
   if (!number) return null;
-  return `https://web.whatsapp.com/send?phone=${number}&text=${encodeURIComponent(message)}`;
+  return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
 }
