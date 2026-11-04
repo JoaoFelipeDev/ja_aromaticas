@@ -83,7 +83,7 @@ describe("whatsapp do orçamento", () => {
     expect(message).toContain("Válido até");
     expect(message).toContain("Entrega na sexta.");
     const url = quoteWhatsAppUrl("11999999999", message);
-    expect(url).toMatch(/^https:\/\/wa\.me\/5511999999999\?text=/);
+    expect(url).toMatch(/^https:\/\/web\.whatsapp\.com\/send\?phone=5511999999999&text=/);
     expect(url).toContain(encodeURIComponent("Olá, Ana!"));
   });
 });

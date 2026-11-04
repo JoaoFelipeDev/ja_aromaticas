@@ -54,6 +54,15 @@ function downloadBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(href), 1500);
 }
 
+export function canShareQuotePdf() {
+  try {
+    const file = new File(["orcamento"], "orcamento.pdf", { type: "application/pdf" });
+    return Boolean(navigator.share && navigator.canShare?.({ files: [file] }));
+  } catch {
+    return false;
+  }
+}
+
 export async function sendQuotePdfOnWhatsApp({
   blob,
   filename,

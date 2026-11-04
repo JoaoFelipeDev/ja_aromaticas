@@ -51,7 +51,7 @@ Status: `aguardando_pagamento` → `pago` → `em_separacao` → `enviado` → `
 
 ## Orçamentos B2B
 
-Empresa que chega por WhatsApp, e-mail ou visita: abra **Orçamentos**, monte os itens com preço especial e envie. **PDF no WhatsApp** abre a conversa do contato do orçamento e gera o PDF (Share ou download). Se aceitarem, **Gerar pedido e pagamento**. O pedido aparece em Pedidos com link do Mercado Pago. Se o estoque não cobrir a quantidade (encomenda de 100, 1000…), o pedido sai mesmo assim: reserva o que houver e avisa o restante a produzir. CPF ou CNPJ, endereço e ao menos um produto do catálogo são obrigatórios para converter. Sem `RESEND_API_KEY`, use WhatsApp ou PDF.
+Empresa que chega por WhatsApp, e-mail ou visita: abra **Orçamentos**, monte os itens com preço especial e envie. **PDF no WhatsApp** abre o Share com o arquivo; escolha WhatsApp para enviar. Se aceitarem, **Gerar pedido e pagamento**. O pedido aparece em Pedidos com link do Mercado Pago. Se o estoque não cobrir a quantidade (encomenda de 100, 1000…), o pedido sai mesmo assim: reserva o que houver e avisa o restante a produzir. CPF ou CNPJ, endereço e ao menos um produto do catálogo são obrigatórios para converter. Sem `RESEND_API_KEY`, use WhatsApp ou PDF.
 
 ## Pagamento
 
