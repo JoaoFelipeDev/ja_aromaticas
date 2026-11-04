@@ -1,10 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { quoteStockGaps, quoteTotals, quoteWhatsAppMessage, quoteWhatsAppUrl } from "@/lib/admin/quote";
+import {
+  quotePdfFilename,
+  quoteStockGaps,
+  quoteTotals,
+  quoteWhatsAppCaption,
+  quoteWhatsAppMessage,
+  quoteWhatsAppUrl,
+} from "@/lib/admin/quote";
 import { formatCnpj, formatCpfCnpj, toWhatsAppPhone } from "@/lib/brazil";
 
 describe("orçamento", () => {
   it("soma itens, desconta e soma o frete", () => {
-    expect(quoteTotals([{ unit_price: 80, qty: 2 }, { unit_price: 40, qty: 1 }], 24, 10)).toEqual({
+    expect(
+      quoteTotals(
+        [
+          { unit_price: 80, qty: 2 },
+          { unit_price: 40, qty: 1 },
+        ],
+        24,
+        10,
+      ),
+    ).toEqual({
       subtotal: 200,
       total: 214,
     });
@@ -15,10 +31,12 @@ describe("orçamento", () => {
   });
 
   it("mostra o que falta produzir quando o estoque não cobre", () => {
-    expect(quoteStockGaps(
-      [{ product_id: "ambar", name: "Vela Âmbar", qty: 100 }],
-      [{ id: "ambar", stock: 20 }],
-    )).toEqual([{ name: "Vela Âmbar", qty: 100, stock: 20, missing: 80 }]);
+    expect(
+      quoteStockGaps(
+        [{ product_id: "ambar", name: "Vela Âmbar", qty: 100 }],
+        [{ id: "ambar", stock: 20 }],
+      ),
+    ).toEqual([{ name: "Vela Âmbar", qty: 100, stock: 20, missing: 80 }]);
   });
 });
 
@@ -36,6 +54,15 @@ describe("whatsapp do orçamento", () => {
     expect(toWhatsAppPhone("9999")).toBeNull();
   });
 
+  it("monta a mensagem curta e o nome do PDF", () => {
+    expect(quoteWhatsAppCaption({ company_name: "Elite", contact_name: "João" })).toBe(
+      "Olá, João! Segue o orçamento da JS Aromas para Elite em PDF. Qualquer ajuste, responda esta conversa.",
+    );
+    expect(quotePdfFilename("Elite Automecânica")).toBe(
+      "Orcamento-JS-Aromas-Elite-Automecanica.pdf",
+    );
+  });
+
   it("monta o texto e a URL do WhatsApp Web", () => {
     const message = quoteWhatsAppMessage({
       company_name: "Ateliê Lua",
@@ -45,7 +72,10 @@ describe("whatsapp do orçamento", () => {
       discount: 10,
       total: 214,
       note: "Entrega na sexta.",
-      items: [{ name: "Vela Lavanda", qty: 2, unit_price: 80 }, { name: "Home spray", qty: 1, unit_price: 40 }],
+      items: [
+        { name: "Vela Lavanda", qty: 2, unit_price: 80 },
+        { name: "Home spray", qty: 1, unit_price: 40 },
+      ],
     });
     expect(message).toContain("Olá, Ana!");
     expect(message).toContain("Ateliê Lua");

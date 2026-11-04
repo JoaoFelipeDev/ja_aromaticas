@@ -54,7 +54,7 @@ function OrcamentosLista() {
       }
     >
       <p className="mb-6 max-w-2xl text-sm text-muted-foreground">
-        Para empresas que falam por WhatsApp, e-mail ou visita. Monte, baixe o PDF, envie e, se aceitarem, gere o pedido. Encomenda grande não precisa ter o estoque pronto.
+        Para empresas que falam por WhatsApp, e-mail ou visita. Monte, envie o PDF no WhatsApp (mensagem + arquivo) e, se aceitarem, gere o pedido. Encomenda grande não precisa ter o estoque pronto.
       </p>
       <div className="mb-6 flex flex-wrap gap-3">
         <input className={`${fieldClass} max-w-xs`} placeholder="Empresa, contato ou e-mail" value={query} onChange={(event) => setQuery(event.target.value)} />

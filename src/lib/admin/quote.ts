@@ -19,8 +19,15 @@ export type QuoteItemInput = {
   qty: number;
 };
 
-export function quoteTotals(items: Array<{ unit_price: number; qty: number }>, shipping: number, discount: number) {
-  const subtotal = items.reduce((sum, item) => sum + Math.max(0, item.unit_price) * Math.max(0, item.qty), 0);
+export function quoteTotals(
+  items: Array<{ unit_price: number; qty: number }>,
+  shipping: number,
+  discount: number,
+) {
+  const subtotal = items.reduce(
+    (sum, item) => sum + Math.max(0, item.unit_price) * Math.max(0, item.qty),
+    0,
+  );
   const total = Math.max(0, subtotal - Math.max(0, discount) + Math.max(0, shipping));
   return { subtotal, total };
 }
@@ -44,8 +51,26 @@ export function convertQuoteError(raw: string) {
     return "Falta e-mail, WhatsApp, CPF/CNPJ ou endereço completo (CEP, rua, número, bairro, cidade e UF) para gerar o pedido.";
   }
   if (raw.includes("só orçamento")) return "Envie o orçamento antes de gerar o pedido.";
-  if (raw.includes("sem estoque")) return "Estoque insuficiente. Produza o lote e tente de novo, ou gere o pedido como encomenda.";
+  if (raw.includes("sem estoque"))
+    return "Estoque insuficiente. Produza o lote e tente de novo, ou gere o pedido como encomenda.";
   return raw;
+}
+
+export function quoteWhatsAppCaption(quote: { company_name: string; contact_name: string }) {
+  const who = quote.contact_name.trim() || quote.company_name.trim();
+  const company = quote.company_name.trim() || "vocês";
+  return `Olá, ${who}! Segue o orçamento da JS Aromas para ${company} em PDF. Qualquer ajuste, responda esta conversa.`;
+}
+
+export function quotePdfFilename(companyName: string) {
+  const slug =
+    companyName
+      .normalize("NFD")
+      .replace(/\p{M}/gu, "")
+      .replace(/[^a-zA-Z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 40) || "cliente";
+  return `Orcamento-JS-Aromas-${slug}.pdf`;
 }
 
 export function quoteWhatsAppMessage(quote: {

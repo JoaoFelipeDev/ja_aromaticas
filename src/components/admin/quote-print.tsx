@@ -1,3 +1,4 @@
+import { forwardRef } from "react";
 import { formatBRL } from "@/data/mock";
 import logo from "@/assets/logo.png";
 import { categoryMeta, type CategorySlug } from "@/lib/site";
@@ -6,25 +7,25 @@ import { digitsOnly, formatCnpj } from "@/lib/brazil";
 
 type QuoteItem = { product_id?: string | null; name: string; qty: number; unit_price: number };
 
-export function QuotePrint({
-  quote,
-  products = [],
-}: {
-  quote: {
-    id?: string;
-    company_name: string;
-    note: string | null | undefined;
-    shipping_cost: number;
-    shipping_carrier: string | null;
-    discount: number;
-    subtotal: number;
-    total: number;
-    valid_until: string | null;
-    created_at?: string;
-    items: QuoteItem[];
-  };
-  products?: Array<{ id: string; category?: string | null }>;
-}) {
+export const QuotePrint = forwardRef<
+  HTMLElement,
+  {
+    quote: {
+      id?: string;
+      company_name: string;
+      note: string | null | undefined;
+      shipping_cost: number;
+      shipping_carrier: string | null;
+      discount: number;
+      subtotal: number;
+      total: number;
+      valid_until: string | null;
+      created_at?: string;
+      items: QuoteItem[];
+    };
+    products?: Array<{ id: string; category?: string | null }>;
+  }
+>(function QuotePrint({ quote, products = [] }, ref) {
   const { company } = useSite();
   const valid = quote.valid_until
     ? new Date(`${quote.valid_until}T12:00:00`).toLocaleDateString("pt-BR")
@@ -43,7 +44,7 @@ export function QuotePrint({
   };
 
   return (
-    <article className="mx-auto max-w-3xl bg-ivory text-cafe print:max-w-none">
+    <article ref={ref} className="mx-auto max-w-3xl bg-ivory text-cafe print:max-w-none">
       <div className="h-2 bg-gold-deep" />
       <div className="px-8 py-8 print:px-10">
         <header className="flex items-start justify-between gap-6 border-b border-nude pb-6">
@@ -174,4 +175,4 @@ export function QuotePrint({
       </div>
     </article>
   );
-}
+});
