@@ -96,10 +96,13 @@ function Orcamento() {
         <QuotePrint
           quote={{
             ...form,
+            id: quote.id,
+            created_at: quote.created_at,
             subtotal: totals.subtotal,
             total: totals.total,
             items: form.items,
           }}
+          products={products}
         />
       </div>
     );
