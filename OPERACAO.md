@@ -26,9 +26,22 @@ A sessão precisa ser renovada depois dessa marcação.
 | `/admin/produtos` | Catálogo, fotos no bucket `produtos`, estoque e custo |
 | `/admin/insumos` | Insumos (editar e apagar), ficha técnica e produção de lote |
 | `/admin/compras` | Compra de insumo (cera, vidro) e gastos gerais (impressora, guilhotina, anúncio) |
+| `/admin/financeiro` | Fluxo de caixa, contas a pagar/receber, lançamentos avulsos e relatórios |
 | `/admin/cupons` | Percentual, valor fixo ou frete grátis |
 | `/admin/conteudo` | Textos das páginas, benefícios, depoimentos |
 | `/admin/config` | Empresa, hero, frete grátis, taxa MP, tabela por UF |
+
+## Financeiro
+
+Pedido pago, compra de insumo e gasto geral já viram lançamento sozinhos. Não lance de novo.
+
+- **Fluxo de caixa:** saldo por conta (Caixa, Mercado Pago, Banco) no período, realizado e previsto.
+- **Contas a pagar / receber:** o que ainda está aberto. Avulso (aluguel, contador) se lança aqui; **Dar baixa** escolhe a conta, a data e um comprovante opcional.
+- **Lançamentos:** extrato único, com CSV.
+- **Relatórios:** DRE simples, extrato da conta e o que venceu sem baixa.
+- **Configurações:** contas e categorias. Se a conta já tem movimento, desative em vez de apagar.
+
+Saldo inicial da conta entra no fluxo. Comprovantes ficam no bucket privado `financeiro`.
 
 ## Compras vs gastos
 

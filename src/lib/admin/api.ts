@@ -1,12 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { calculateInventorySummary, calculateRecipeCost } from "@/lib/admin/finance";
 import { getPeriodBounds, isInBounds, type PeriodFilter } from "@/lib/admin/period";
+import { slugifyFinanceName } from "@/lib/admin/finance-ledger";
 import type {
   AdminOrder,
   AdminProduct,
   CompanySettings,
   Coupon,
   Expense,
+  FinancialAccount,
+  FinancialAccountKind,
+  FinancialCategory,
+  FinancialEntry,
+  FinancialEntryType,
   Purchase,
   RecipeLine,
   ShippingRate,
@@ -856,4 +862,283 @@ export const convertQuote = createServerFn({ method: "POST" })
       access_token: accessToken,
     });
     return { orderId, paymentUrl: preference?.checkoutUrl ?? null, shortages };
+  });
+
+const financeEntrySelect =
+  "id,type,status,description,category_id,account_id,amount,due_date,paid_at,source_type,source_id,note,attachment_path,created_at,updated_at,financial_categories(name,slug,type),financial_accounts(name,slug)";
+
+export const loadFinanceModule = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabase } = await requireAdmin();
+  const [accounts, categories, entries] = await Promise.all([
+    supabase.from("financial_accounts").select("*").order("created_at"),
+    supabase.from("financial_categories").select("*").order("sort_order").order("name"),
+    supabase
+      .from("financial_entries")
+      .select(financeEntrySelect)
+      .order("due_date", { ascending: false }),
+  ]);
+  if (accounts.error) throw new Error(accounts.error.message);
+  if (categories.error) throw new Error(categories.error.message);
+  if (entries.error) throw new Error(entries.error.message);
+  return {
+    accounts: (accounts.data ?? []) as FinancialAccount[],
+    categories: (categories.data ?? []) as FinancialCategory[],
+    entries: (entries.data ?? []) as FinancialEntry[],
+  };
+});
+
+export type FinancialAccountInput = {
+  id?: string;
+  name: string;
+  kind: FinancialAccountKind;
+  opening_balance: number;
+  active: boolean;
+};
+
+export const saveFinancialAccount = createServerFn({ method: "POST" })
+  .validator((input: FinancialAccountInput) => input)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    const name = data.name.trim();
+    if (!name) throw new Error("Informe o nome da conta.");
+    if (data.id) {
+      const { error } = await supabase
+        .from("financial_accounts")
+        .update({
+          name,
+          kind: data.kind,
+          opening_balance: data.opening_balance,
+          active: data.active,
+        })
+        .eq("id", data.id);
+      if (error) throw new Error(error.message);
+      return true;
+    }
+    const payload = {
+      name,
+      slug: slugifyFinanceName(name),
+      kind: data.kind,
+      opening_balance: data.opening_balance,
+      active: data.active,
+    };
+    const { error } = await supabase.from("financial_accounts").insert(payload);
+    if (error?.code === "23505") {
+      const { error: retryError } = await supabase.from("financial_accounts").insert({
+        ...payload,
+        slug: `${payload.slug}_${Date.now().toString(36).slice(-4)}`,
+      });
+      if (retryError) throw new Error(retryError.message);
+      return true;
+    }
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export const deleteFinancialAccount = createServerFn({ method: "POST" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const { count, error: countError } = await supabase
+      .from("financial_entries")
+      .select("id", { count: "exact", head: true })
+      .eq("account_id", id);
+    if (countError) throw new Error(countError.message);
+    if ((count ?? 0) > 0) {
+      throw new Error("Essa conta já tem lançamento. Desative em vez de apagar.");
+    }
+    const { error } = await supabase.from("financial_accounts").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export type FinancialCategoryInput = {
+  id?: string;
+  name: string;
+  type: FinancialEntryType;
+  active: boolean;
+  sort_order: number;
+};
+
+export const saveFinancialCategory = createServerFn({ method: "POST" })
+  .validator((input: FinancialCategoryInput) => input)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    const name = data.name.trim();
+    if (!name) throw new Error("Informe o nome da categoria.");
+    if (data.id) {
+      const { error } = await supabase
+        .from("financial_categories")
+        .update({
+          name,
+          active: data.active,
+          sort_order: data.sort_order,
+        })
+        .eq("id", data.id);
+      if (error) throw new Error(error.message);
+      return true;
+    }
+    const payload = {
+      name,
+      slug: slugifyFinanceName(name),
+      type: data.type,
+      active: data.active,
+      sort_order: data.sort_order,
+    };
+    const { error } = await supabase.from("financial_categories").insert(payload);
+    if (error?.code === "23505") {
+      const { error: retryError } = await supabase.from("financial_categories").insert({
+        ...payload,
+        slug: `${payload.slug}_${Date.now().toString(36).slice(-4)}`,
+      });
+      if (retryError) throw new Error(retryError.message);
+      return true;
+    }
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export const deleteFinancialCategory = createServerFn({ method: "POST" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const { count, error: countError } = await supabase
+      .from("financial_entries")
+      .select("id", { count: "exact", head: true })
+      .eq("category_id", id);
+    if (countError) throw new Error(countError.message);
+    if ((count ?? 0) > 0) {
+      throw new Error("Essa categoria já tem lançamento. Desative em vez de apagar.");
+    }
+    const { error } = await supabase.from("financial_categories").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export type ManualFinancialEntryInput = {
+  id?: string;
+  type: FinancialEntryType;
+  description: string;
+  category_id: string;
+  account_id: string | null;
+  amount: number;
+  due_date: string;
+  paid_at: string | null;
+  note: string | null;
+  attachment_path: string | null;
+  settled: boolean;
+};
+
+export const saveManualFinancialEntry = createServerFn({ method: "POST" })
+  .validator((input: ManualFinancialEntryInput) => input)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    const description = data.description.trim();
+    if (!description) throw new Error("Informe a descrição.");
+    if (data.amount < 0) throw new Error("Valor não pode ser negativo.");
+    if (!data.category_id) throw new Error("Escolha a categoria.");
+    const settled = data.settled;
+    if (settled && !data.account_id) throw new Error("Para dar baixa, escolha a conta.");
+    const paidAt = settled ? data.paid_at || data.due_date : null;
+    const payload = {
+      type: data.type,
+      status: settled ? "liquidado" : "pendente",
+      description,
+      category_id: data.category_id,
+      account_id: settled ? data.account_id : data.account_id,
+      amount: data.amount,
+      due_date: data.due_date,
+      paid_at: paidAt,
+      source_type: "manual",
+      note: data.note?.trim() || null,
+      attachment_path: data.attachment_path,
+      updated_at: new Date().toISOString(),
+    };
+    if (data.id) {
+      const { data: current, error: currentError } = await supabase
+        .from("financial_entries")
+        .select("id, source_type")
+        .eq("id", data.id)
+        .single();
+      if (currentError || !current)
+        throw new Error(currentError?.message ?? "Lançamento não encontrado.");
+      if (current.source_type !== "manual") {
+        throw new Error("Esse lançamento vem de pedido, compra ou gasto. Edite na tela de origem.");
+      }
+      const { error } = await supabase.from("financial_entries").update(payload).eq("id", data.id);
+      if (error) throw new Error(error.message);
+      return true;
+    }
+    const { error } = await supabase.from("financial_entries").insert(payload);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export const settleFinancialEntry = createServerFn({ method: "POST" })
+  .validator(
+    (input: {
+      id: string;
+      account_id: string;
+      paid_at: string;
+      note?: string;
+      attachment_path?: string | null;
+    }) => input,
+  )
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    if (!data.account_id) throw new Error("Escolha a conta da baixa.");
+    const { data: current, error: currentError } = await supabase
+      .from("financial_entries")
+      .select("id, status")
+      .eq("id", data.id)
+      .single();
+    if (currentError || !current)
+      throw new Error(currentError?.message ?? "Lançamento não encontrado.");
+    if (current.status !== "pendente")
+      throw new Error("Só dá para baixar o que ainda está pendente.");
+    const { error } = await supabase
+      .from("financial_entries")
+      .update({
+        status: "liquidado",
+        account_id: data.account_id,
+        paid_at: data.paid_at,
+        note: data.note?.trim() || null,
+        attachment_path: data.attachment_path ?? undefined,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("id", data.id);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export const deleteManualFinancialEntry = createServerFn({ method: "POST" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const { data: current, error: currentError } = await supabase
+      .from("financial_entries")
+      .select("id, source_type, attachment_path")
+      .eq("id", id)
+      .single();
+    if (currentError || !current)
+      throw new Error(currentError?.message ?? "Lançamento não encontrado.");
+    if (current.source_type !== "manual") {
+      throw new Error("Esse lançamento vem de pedido, compra ou gasto. Apague na tela de origem.");
+    }
+    if (current.attachment_path) {
+      await supabase.storage.from("financeiro").remove([current.attachment_path as string]);
+    }
+    const { error } = await supabase.from("financial_entries").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export const getFinancialAttachmentUrl = createServerFn({ method: "POST" })
+  .validator((path: string) => path)
+  .handler(async ({ data: path }) => {
+    const { supabase } = await requireAdmin();
+    const { data, error } = await supabase.storage
+      .from("financeiro")
+      .createSignedUrl(path, 60 * 10);
+    if (error || !data?.signedUrl) throw new Error(error?.message ?? "Não abriu o comprovante.");
+    return data.signedUrl;
   });

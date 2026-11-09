@@ -12,7 +12,9 @@ export const fieldClass =
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block space-y-1.5">
-      <span className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">{label}</span>
+      <span className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">
+        {label}
+      </span>
       {children}
     </label>
   );
@@ -24,14 +26,24 @@ type MoneyInputProps = {
   allowEmpty?: boolean;
 } & Omit<InputHTMLAttributes<HTMLInputElement>, "type" | "value" | "onChange">;
 
-export function MoneyInput({ value, onChange, allowEmpty = false, className = fieldClass, onFocus, onBlur, ...rest }: MoneyInputProps) {
+export function MoneyInput({
+  value,
+  onChange,
+  allowEmpty = false,
+  className = fieldClass,
+  onFocus,
+  onBlur,
+  ...rest
+}: MoneyInputProps) {
   const [focused, setFocused] = useState(false);
   const [draft, setDraft] = useState("");
   const shown = focused ? draft : value == null ? "" : formatMoneyField(value);
 
   return (
     <div className="relative">
-      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">R$</span>
+      <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">
+        R$
+      </span>
       <input
         {...rest}
         inputMode="decimal"
@@ -86,7 +98,11 @@ export function FileButton({
           event.target.value = "";
         }}
       />
-      <button type="button" className="btn-outline-gold px-4 py-2" onClick={() => input.current?.click()}>
+      <button
+        type="button"
+        className="btn-outline-gold px-4 py-2"
+        onClick={() => input.current?.click()}
+      >
         {children}
       </button>
     </div>
@@ -95,8 +111,17 @@ export function FileButton({
 
 export function MarginBadge({ margin }: { margin: number }) {
   const tier = getMarginTier(margin);
-  const tone = tier === "high" ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700" : tier === "medium" ? "border-amber-500/30 bg-amber-500/10 text-amber-700" : "border-rose-500/30 bg-rose-500/10 text-rose-700";
-  return <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${tone}`}>{formatPercent(margin)}</span>;
+  const tone =
+    tier === "high"
+      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-700"
+      : tier === "medium"
+        ? "border-amber-500/30 bg-amber-500/10 text-amber-700"
+        : "border-rose-500/30 bg-rose-500/10 text-rose-700";
+  return (
+    <span className={`inline-flex rounded-full border px-2 py-0.5 text-xs ${tone}`}>
+      {formatPercent(margin)}
+    </span>
+  );
 }
 
 export function Money({ value }: { value: number }) {
@@ -110,12 +135,21 @@ const links = [
   { to: "/admin/produtos", label: "Produtos" },
   { to: "/admin/insumos", label: "Insumos" },
   { to: "/admin/compras", label: "Compras e gastos" },
+  { to: "/admin/financeiro", label: "Financeiro" },
   { to: "/admin/cupons", label: "Cupons" },
   { to: "/admin/conteudo", label: "Conteúdo" },
   { to: "/admin/config", label: "Configurações" },
 ] as const;
 
-export function AdminShell({ title, children, actions }: { title: string; children: ReactNode; actions?: ReactNode }) {
+export function AdminShell({
+  title,
+  children,
+  actions,
+}: {
+  title: string;
+  children: ReactNode;
+  actions?: ReactNode;
+}) {
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   return (
     <div className="min-h-screen bg-ivory text-cafe">
@@ -124,7 +158,8 @@ export function AdminShell({ title, children, actions }: { title: string; childr
         <p className="mt-2 font-serif text-2xl">Painel</p>
         <nav className="mt-8 space-y-1 text-sm">
           {links.map((link) => {
-            const active = link.to === "/admin" ? pathname === "/admin" : pathname.startsWith(link.to);
+            const active =
+              link.to === "/admin" ? pathname === "/admin" : pathname.startsWith(link.to);
             return (
               <Link
                 key={link.to}
@@ -136,7 +171,10 @@ export function AdminShell({ title, children, actions }: { title: string; childr
             );
           })}
         </nav>
-        <Link to="/" className="mt-10 block text-xs uppercase tracking-[0.18em] text-muted-foreground hover:text-gold-deep">
+        <Link
+          to="/"
+          className="mt-10 block text-xs uppercase tracking-[0.18em] text-muted-foreground hover:text-gold-deep"
+        >
           Voltar à loja
         </Link>
       </aside>
@@ -150,7 +188,9 @@ export function AdminShell({ title, children, actions }: { title: string; childr
         </header>
         <nav className="flex gap-3 overflow-x-auto border-b border-gold/15 px-6 py-3 text-sm md:hidden">
           {links.map((link) => (
-            <Link key={link.to} to={link.to} className="whitespace-nowrap text-gold-deep">{link.label}</Link>
+            <Link key={link.to} to={link.to} className="whitespace-nowrap text-gold-deep">
+              {link.label}
+            </Link>
           ))}
         </nav>
         <main className="px-6 py-8">{children}</main>
@@ -172,5 +212,11 @@ export function StatusBadge({ status }: { status: string }) {
     convertido: "bg-gold/20 text-gold-deep",
     recusado: "bg-rose-100 text-rose-800",
   };
-  return <span className={`rounded-full px-2 py-0.5 text-xs ${map[status] ?? "bg-muted"}`}>{quoteStatusLabel[status as QuoteStatus] ?? orderStatusLabel[status] ?? status.replaceAll("_", " ")}</span>;
+  return (
+    <span className={`rounded-full px-2 py-0.5 text-xs ${map[status] ?? "bg-muted"}`}>
+      {quoteStatusLabel[status as QuoteStatus] ??
+        orderStatusLabel[status] ??
+        status.replaceAll("_", " ")}
+    </span>
+  );
 }

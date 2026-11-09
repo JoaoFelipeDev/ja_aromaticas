@@ -179,3 +179,47 @@ export type CompanySettings = {
   originCep: string;
   originCity: string;
 };
+
+export type FinancialAccountKind = "caixa" | "banco" | "carteira_digital";
+export type FinancialEntryType = "receita" | "despesa";
+export type FinancialEntryStatus = "pendente" | "liquidado" | "cancelado";
+export type FinancialSourceType = "pedido" | "compra" | "gasto" | "manual";
+
+export type FinancialAccount = {
+  id: string;
+  name: string;
+  slug: string;
+  kind: FinancialAccountKind;
+  opening_balance: number;
+  active: boolean;
+  created_at: string;
+};
+
+export type FinancialCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  type: FinancialEntryType;
+  active: boolean;
+  sort_order: number;
+};
+
+export type FinancialEntry = {
+  id: string;
+  type: FinancialEntryType;
+  status: FinancialEntryStatus;
+  description: string;
+  category_id: string;
+  account_id: string | null;
+  amount: number;
+  due_date: string;
+  paid_at: string | null;
+  source_type: FinancialSourceType;
+  source_id: string;
+  note: string | null;
+  attachment_path: string | null;
+  created_at: string;
+  updated_at: string;
+  financial_categories?: { name: string; slug: string; type: FinancialEntryType } | null;
+  financial_accounts?: { name: string; slug: string } | null;
+};

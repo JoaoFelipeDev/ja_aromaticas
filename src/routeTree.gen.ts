@@ -37,6 +37,7 @@ import { Route as AdminComprasRouteImport } from './routes/admin/compras'
 import { Route as AdminConfigRouteImport } from './routes/admin/config'
 import { Route as AdminConteudoRouteImport } from './routes/admin/conteudo'
 import { Route as AdminCuponsRouteImport } from './routes/admin/cupons'
+import { Route as AdminFinanceiroRouteImport } from './routes/admin/financeiro'
 import { Route as AdminInsumosRouteImport } from './routes/admin/insumos'
 import { Route as AdminOrcamentosRouteImport } from './routes/admin/orcamentos'
 import { Route as AdminPedidosRouteImport } from './routes/admin/pedidos'
@@ -190,6 +191,11 @@ const AdminCuponsRoute = AdminCuponsRouteImport.update({
   path: '/cupons',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminFinanceiroRoute = AdminFinanceiroRouteImport.update({
+  id: '/financeiro',
+  path: '/financeiro',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminInsumosRoute = AdminInsumosRouteImport.update({
   id: '/insumos',
   path: '/insumos',
@@ -279,6 +285,7 @@ export interface FileRoutesByFullPath {
   '/admin/config': typeof AdminConfigRoute
   '/admin/conteudo': typeof AdminConteudoRoute
   '/admin/cupons': typeof AdminCuponsRoute
+  '/admin/financeiro': typeof AdminFinanceiroRoute
   '/admin/insumos': typeof AdminInsumosRoute
   '/admin/orcamentos': typeof AdminOrcamentosRouteWithChildren
   '/admin/pedidos': typeof AdminPedidosRouteWithChildren
@@ -320,6 +327,7 @@ export interface FileRoutesByTo {
   '/admin/config': typeof AdminConfigRoute
   '/admin/conteudo': typeof AdminConteudoRoute
   '/admin/cupons': typeof AdminCuponsRoute
+  '/admin/financeiro': typeof AdminFinanceiroRoute
   '/admin/insumos': typeof AdminInsumosRoute
   '/admin/orcamentos': typeof AdminOrcamentosRouteWithChildren
   '/admin/pedidos': typeof AdminPedidosRouteWithChildren
@@ -363,6 +371,7 @@ export interface FileRoutesById {
   '/admin/config': typeof AdminConfigRoute
   '/admin/conteudo': typeof AdminConteudoRoute
   '/admin/cupons': typeof AdminCuponsRoute
+  '/admin/financeiro': typeof AdminFinanceiroRoute
   '/admin/insumos': typeof AdminInsumosRoute
   '/admin/orcamentos': typeof AdminOrcamentosRouteWithChildren
   '/admin/pedidos': typeof AdminPedidosRouteWithChildren
@@ -407,6 +416,7 @@ export interface FileRouteTypes {
     | '/admin/config'
     | '/admin/conteudo'
     | '/admin/cupons'
+    | '/admin/financeiro'
     | '/admin/insumos'
     | '/admin/orcamentos'
     | '/admin/pedidos'
@@ -448,6 +458,7 @@ export interface FileRouteTypes {
     | '/admin/config'
     | '/admin/conteudo'
     | '/admin/cupons'
+    | '/admin/financeiro'
     | '/admin/insumos'
     | '/admin/orcamentos'
     | '/admin/pedidos'
@@ -490,6 +501,7 @@ export interface FileRouteTypes {
     | '/admin/config'
     | '/admin/conteudo'
     | '/admin/cupons'
+    | '/admin/financeiro'
     | '/admin/insumos'
     | '/admin/orcamentos'
     | '/admin/pedidos'
@@ -734,6 +746,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminCuponsRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/financeiro': {
+      id: '/admin/financeiro'
+      path: '/financeiro'
+      fullPath: '/admin/financeiro'
+      preLoaderRoute: typeof AdminFinanceiroRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/insumos': {
       id: '/admin/insumos'
       path: '/insumos'
@@ -851,6 +870,7 @@ interface AdminRouteRouteChildren {
   AdminConfigRoute: typeof AdminConfigRoute
   AdminConteudoRoute: typeof AdminConteudoRoute
   AdminCuponsRoute: typeof AdminCuponsRoute
+  AdminFinanceiroRoute: typeof AdminFinanceiroRoute
   AdminInsumosRoute: typeof AdminInsumosRoute
   AdminOrcamentosRoute: typeof AdminOrcamentosRouteWithChildren
   AdminPedidosRoute: typeof AdminPedidosRouteWithChildren
@@ -864,6 +884,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminConfigRoute: AdminConfigRoute,
   AdminConteudoRoute: AdminConteudoRoute,
   AdminCuponsRoute: AdminCuponsRoute,
+  AdminFinanceiroRoute: AdminFinanceiroRoute,
   AdminInsumosRoute: AdminInsumosRoute,
   AdminOrcamentosRoute: AdminOrcamentosRouteWithChildren,
   AdminPedidosRoute: AdminPedidosRouteWithChildren,
