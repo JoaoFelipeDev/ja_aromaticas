@@ -50,8 +50,9 @@ function Financeiro() {
   return (
     <AdminShell title="Financeiro">
       <p className="mb-6 max-w-2xl text-sm text-muted-foreground">
-        Pedido, compra e gasto entram sozinhos. Aqui você acompanha o caixa, lança o que falta e dá
-        baixa.
+        Isto é o caderninho da loja: o que entrou e o que saiu. Não é o checkout da vitrine e não se
+        conecta ao Nubank nem ao Mercado Pago. Cliente continua pagando na loja (Pix ou cartão);
+        aqui vocês só acompanham o dinheiro.
       </p>
       <div className="mb-8 flex flex-wrap gap-2">
         {tabs.map((item) => (

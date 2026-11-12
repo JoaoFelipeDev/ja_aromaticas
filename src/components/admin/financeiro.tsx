@@ -176,8 +176,9 @@ export function FluxoTab({ accounts, entries }: Pick<FinanceData, "accounts" | "
   return (
     <section>
       <p className="mb-4 max-w-2xl text-sm text-muted-foreground">
-        Saldo das contas com o que já entrou e o que ainda está previsto no período. Pedido pago cai
-        no Mercado Pago; compra e gasto, no Banco.
+        Quanto tinha e quanto mexeu no período. Pedido pago na loja aparece em Mercado Pago. Compra
+        e gasto aparecem no Banco (pode chamar de Nubank). O sistema não olha o app do banco: o
+        saldo inicial vocês colocam na aba Configurações.
       </p>
       <PeriodBar filter={filter} onChange={setFilter} />
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -1013,7 +1014,10 @@ export function ConfigTab({ accounts, categories, onChanged }: Props) {
       <div>
         <h2 className="font-serif text-2xl">Contas financeiras</h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          Caixa, banco e carteira digital. O saldo inicial entra no fluxo de caixa.
+          Caderninho, não caixa da loja. Cadastrar Nubank aqui não liga o banco nem recebe
+          pagamento. Cliente paga na vitrine pelo Mercado Pago. Para o dinheiro do Nubank, clique em
+          Editar na conta Banco, troque o nome se quiser e coloque o saldo que está no app. Não crie
+          uma conta nova.
         </p>
         <form
           className="grid gap-3 rounded-lg border border-gold/20 p-4"
@@ -1052,12 +1056,16 @@ export function ConfigTab({ accounts, categories, onChanged }: Props) {
               ))}
             </select>
           </Field>
-          <Field label="Saldo inicial">
+          <Field label="Saldo inicial (o que já tinha no banco, não o checkout)">
             <MoneyInput
               value={accountForm.opening_balance}
               onChange={(next) => setAccountForm({ ...accountForm, opening_balance: next ?? 0 })}
             />
           </Field>
+          <p className="text-xs text-muted-foreground">
+            É o valor que vocês copiam do app (Nubank, etc.). O sistema não atualiza sozinho quando
+            cai Pix ou venda.
+          </p>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"

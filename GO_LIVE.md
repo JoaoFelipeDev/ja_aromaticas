@@ -6,8 +6,8 @@
 - `VITE_SUPABASE_PUBLISHABLE_KEY`
 - `VITE_SITE_URL` (domínio final, sem barra no fim)
 - `SUPABASE_SERVICE_ROLE_KEY`
-- `MP_ACCESS_TOKEN`
-- `MP_WEBHOOK_SECRET`
+- `MP_ACCESS_TOKEN` (opcional se o token já estiver em `/admin/config`)
+- `MP_WEBHOOK_SECRET` (opcional se o segredo já estiver em `/admin/config`)
 - `RESEND_API_KEY`
 - `RESEND_FROM`
 - `LOJA_EMAIL`

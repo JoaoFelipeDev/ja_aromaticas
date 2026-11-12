@@ -39,9 +39,9 @@ Pedido pago, compra de insumo e gasto geral já viram lançamento sozinhos. Não
 - **Contas a pagar / receber:** o que ainda está aberto. Avulso (aluguel, contador) se lança aqui; **Dar baixa** escolhe a conta, a data e um comprovante opcional.
 - **Lançamentos:** extrato único, com CSV.
 - **Relatórios:** DRE simples, extrato da conta e o que venceu sem baixa.
-- **Configurações:** contas e categorias. Se a conta já tem movimento, desative em vez de apagar.
+- **Configurações:** contas e categorias. Saldo inicial é o valor no banco no começo (caderninho). Não é checkout e não se conecta ao Nubank. Para o Nubank, edite a conta Banco — não crie outra. Se a conta já tem movimento, desative em vez de apagar.
 
-Saldo inicial da conta entra no fluxo. Comprovantes ficam no bucket privado `financeiro`.
+Comprovantes ficam no bucket privado `financeiro`.
 
 ## Compras vs gastos
 
@@ -68,12 +68,17 @@ Empresa que chega por WhatsApp, e-mail ou visita: abra **Orçamentos**, monte os
 
 ## Pagamento
 
-No Mercado Pago (Sua integração):
+Os tokens ficam em **`/admin/config` → Pagamento da loja (Mercado Pago)**. Não vão em Financeiro nem no caderninho do Nubank.
 
-1. Access token de produção (ou teste) em `MP_ACCESS_TOKEN`.
-2. Webhook de pagamentos: `https://SEU-DOMINIO/api/mercadopago/webhook`.
-3. Segredo da assinatura em `MP_WEBHOOK_SECRET`.
-4. URLs de retorno: `/pedido/{id}`.
+No Mercado Pago (Sua integração → Credenciais):
+
+1. Cole o Access Token de **teste** (`TEST-…`) e o de **produção** (`APP_USR-…`).
+2. Escolha Teste ou Produção na mesma tela. Só um vale por vez.
+3. Segredo do webhook (assinatura) no mesmo bloco.
+4. Webhook de pagamentos: `https://SEU-DOMINIO/api/mercadopago/webhook`.
+5. URLs de retorno: `/pedido/{id}`.
+
+A **estimativa de taxa (%)** só entra no dashboard. Não é a taxa cobrada da cliente. Se o painel estiver vazio, o servidor ainda aceita `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` no ambiente.
 
 ## Backups
 

@@ -525,8 +525,22 @@ export const loadAdminConfig = createServerFn({ method: "GET" }).handler(async (
       subtitle: "Velas de perfumaria artesanal, envoltas em ouro e afeto.",
     }) as { title: string; subtitle: string },
     rates: (rates ?? []) as ShippingRate[],
+    mercadoPago: await loadMercadoPagoStatus(supabase),
   };
 });
+
+async function loadMercadoPagoStatus(
+  supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"],
+) {
+  const { data } = await supabase.from("payment_secrets").select("key, value");
+  const map = new Map((data ?? []).map((row) => [row.key as string, String(row.value ?? "")]));
+  return {
+    mode: map.get("mp_mode") === "test" ? ("test" as const) : ("prod" as const),
+    testTokenSet: Boolean(map.get("mp_access_token_test")?.trim()),
+    prodTokenSet: Boolean(map.get("mp_access_token_prod")?.trim()),
+    webhookSet: Boolean(map.get("mp_webhook_secret")?.trim()),
+  };
+}
 
 export const saveAdminConfig = createServerFn({ method: "POST" })
   .validator(
@@ -537,6 +551,12 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
       mpFeePercent: number;
       hero: { title: string; subtitle: string };
       rates: ShippingRate[];
+      mercadoPago: {
+        mode: "test" | "prod";
+        accessTokenTest: string;
+        accessTokenProd: string;
+        webhookSecret: string;
+      };
     }) => input,
   )
   .handler(async ({ data }) => {
@@ -549,6 +569,32 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
       { key: "hero", value: data.hero },
     ]);
     if (error) throw new Error(error.message);
+    const secrets: { key: string; value: string; updated_at: string }[] = [
+      { key: "mp_mode", value: data.mercadoPago.mode, updated_at: new Date().toISOString() },
+    ];
+    if (data.mercadoPago.accessTokenTest.trim()) {
+      secrets.push({
+        key: "mp_access_token_test",
+        value: data.mercadoPago.accessTokenTest.trim(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    if (data.mercadoPago.accessTokenProd.trim()) {
+      secrets.push({
+        key: "mp_access_token_prod",
+        value: data.mercadoPago.accessTokenProd.trim(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    if (data.mercadoPago.webhookSecret.trim()) {
+      secrets.push({
+        key: "mp_webhook_secret",
+        value: data.mercadoPago.webhookSecret.trim(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    const { error: secretError } = await supabase.from("payment_secrets").upsert(secrets);
+    if (secretError) throw new Error(secretError.message);
     for (const rate of data.rates) {
       const { error: rateError } = await supabase
         .from("shipping_rates")

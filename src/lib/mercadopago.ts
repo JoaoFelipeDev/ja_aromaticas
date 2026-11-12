@@ -1,15 +1,32 @@
 import { siteUrl } from "@/lib/site";
+import { createAdminSupabase } from "@/lib/supabase/admin";
 
-function mpToken() {
+async function loadPaymentSecrets() {
+  const admin = createAdminSupabase();
+  if (!admin) return new Map<string, string>();
+  const { data } = await admin.from("payment_secrets").select("key, value");
+  return new Map((data ?? []).map((row) => [row.key as string, String(row.value ?? "")]));
+}
+
+export async function mpAccessToken() {
+  const secrets = await loadPaymentSecrets();
+  const mode = secrets.get("mp_mode") === "test" ? "test" : "prod";
+  const fromDb = (
+    mode === "test" ? secrets.get("mp_access_token_test") : secrets.get("mp_access_token_prod")
+  )?.trim();
+  if (fromDb) return fromDb;
   return typeof process === "undefined" ? undefined : process.env["MP_ACCESS_TOKEN"];
 }
 
-function mpSecret() {
+export async function mpWebhookSecret() {
+  const secrets = await loadPaymentSecrets();
+  const fromDb = secrets.get("mp_webhook_secret")?.trim();
+  if (fromDb) return fromDb;
   return typeof process === "undefined" ? undefined : process.env["MP_WEBHOOK_SECRET"];
 }
 
-export function mercadoPagoConfigured() {
-  return Boolean(mpToken());
+export async function mercadoPagoConfigured() {
+  return Boolean(await mpAccessToken());
 }
 
 function timingSafeEqual(a: string, b: string) {
@@ -25,7 +42,7 @@ export async function verifyMercadoPagoSignature(input: {
   dataId: string | null;
   secret?: string;
 }) {
-  const secret = input.secret ?? mpSecret();
+  const secret = input.secret ?? (await mpWebhookSecret());
   if (!secret) return false;
   if (!input.xSignature || !input.dataId) return false;
   const parts = Object.fromEntries(
@@ -63,7 +80,7 @@ export async function createCheckoutPreference(input: {
   payerCnpj?: string | null;
   accessToken?: string | null;
 }) {
-  const token = mpToken();
+  const token = await mpAccessToken();
   if (!token) return null;
   const origin = siteUrl();
   const orderPath = input.accessToken
@@ -113,7 +130,11 @@ export async function createCheckoutPreference(input: {
     console.error("Mercado Pago preference error", await response.text());
     return null;
   }
-  const data = (await response.json()) as { id?: string; init_point?: string; sandbox_init_point?: string };
+  const data = (await response.json()) as {
+    id?: string;
+    init_point?: string;
+    sandbox_init_point?: string;
+  };
   return {
     preferenceId: data.id ?? null,
     checkoutUrl: data.init_point ?? data.sandbox_init_point ?? null,
@@ -137,7 +158,7 @@ export type MpPayment = {
 };
 
 export async function fetchMercadoPagoPayment(id: string) {
-  const token = mpToken();
+  const token = await mpAccessToken();
   if (!token) return null;
   const response = await fetch(`https://api.mercadopago.com/v1/payments/${id}`, {
     headers: { Authorization: `Bearer ${token}` },
@@ -151,7 +172,8 @@ export async function fetchMercadoPagoPayment(id: string) {
 
 export function paymentToOrderStatus(status: string) {
   if (status === "approved") return "pago" as const;
-  if (status === "cancelled" || status === "refunded" || status === "charged_back") return "cancelado" as const;
+  if (status === "cancelled" || status === "refunded" || status === "charged_back")
+    return "cancelado" as const;
   if (status === "rejected" || status === "expired") return "cancelado" as const;
   return "aguardando_pagamento" as const;
 }
