@@ -1,8 +1,16 @@
 import { Link, createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { AdminShell, Field, Money, MoneyInput, fieldClass } from "@/components/admin/ui";
-import { deleteExpense, loadPurchases, loadSupplies, recordExpense, recordPurchase, updateExpense } from "@/lib/admin/api";
-import type { Expense } from "@/lib/admin/types";
+import {
+  deleteExpense,
+  deletePurchase,
+  loadPurchases,
+  loadSupplies,
+  recordExpense,
+  recordPurchase,
+  updateExpense,
+} from "@/lib/admin/api";
+import type { Expense, Purchase } from "@/lib/admin/types";
 import { formatBRL } from "@/data/mock";
 
 const expenseLabel = {
@@ -18,7 +26,10 @@ export const Route = createFileRoute("/admin/compras")({
     aba: search.aba === "gastos" ? "gastos" : search.aba === "compras" ? "compras" : undefined,
   }),
   loader: async () => {
-    const [{ purchases, expenses }, supplies] = await Promise.all([loadPurchases(), loadSupplies()]);
+    const [{ purchases, expenses }, supplies] = await Promise.all([
+      loadPurchases(),
+      loadSupplies(),
+    ]);
     return { purchases, expenses, supplies };
   },
   head: () => ({ meta: [{ title: "Compras — Admin JS Aromas" }] }),
@@ -33,8 +44,14 @@ function Compras() {
   const [purchases, setPurchases] = useState(initial.purchases);
   const [expenses, setExpenses] = useState(initial.expenses);
   const [message, setMessage] = useState<string | null>(null);
-  const purchaseTotal = useMemo(() => purchases.reduce((sum, row) => sum + Number(row.total_cost), 0), [purchases]);
-  const expenseTotal = useMemo(() => expenses.reduce((sum, row) => sum + Number(row.amount), 0), [expenses]);
+  const purchaseTotal = useMemo(
+    () => purchases.reduce((sum, row) => sum + Number(row.total_cost), 0),
+    [purchases],
+  );
+  const expenseTotal = useMemo(
+    () => expenses.reduce((sum, row) => sum + Number(row.amount), 0),
+    [expenses],
+  );
 
   const setTab = (next: "compras" | "gastos") => {
     void navigate({ search: { aba: next } });
@@ -44,6 +61,19 @@ function Compras() {
     const data = await loadPurchases();
     setPurchases(data.purchases);
     setExpenses(data.expenses);
+  };
+
+  const removePurchase = async (row: Purchase) => {
+    const name = row.supplies?.name ?? "esse insumo";
+    if (!window.confirm(`Apagar a compra de “${name}”? O estoque desse insumo volta atrás.`))
+      return;
+    try {
+      await deletePurchase({ data: row.id });
+      await reload();
+      setMessage("Compra apagada.");
+    } catch (err: unknown) {
+      setMessage(err instanceof Error ? err.message : "Não apagou a compra.");
+    }
   };
 
   return (
@@ -59,7 +89,9 @@ function Compras() {
         >
           <p className="eyebrow">Matéria-prima</p>
           <p className="mt-2 font-serif text-2xl">Compras de insumos</p>
-          <p className="mt-2 text-sm text-muted-foreground">Cera, essência, pavio, vidro, embalagem. Precisa existir em Insumos antes.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Cera, essência, pavio, vidro, embalagem. Precisa existir em Insumos antes.
+          </p>
         </button>
         <button
           type="button"
@@ -68,12 +100,16 @@ function Compras() {
         >
           <p className="eyebrow">Loja e atelier</p>
           <p className="mt-2 font-serif text-2xl">Gastos gerais</p>
-          <p className="mt-2 text-sm text-muted-foreground">Impressora, guilhotina, anúncio, taxa do cartão, frete extra.</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Impressora, guilhotina, anúncio, taxa do cartão, frete extra.
+          </p>
         </button>
       </div>
       {tab === "compras" ? (
         <section>
-          <p className="mb-4 text-sm">Total registrado: <Money value={purchaseTotal} /></p>
+          <p className="mb-4 text-sm">
+            Total registrado: <Money value={purchaseTotal} />
+          </p>
           <PurchaseForm
             supplies={initial.supplies}
             onSaved={async () => {
@@ -82,7 +118,15 @@ function Compras() {
             }}
           />
           <table className="mt-8 w-full text-left text-sm">
-            <thead className="text-xs uppercase tracking-[0.14em] text-muted-foreground"><tr><th className="py-2">Data</th><th>Insumo</th><th>Pacotes</th><th>Total</th></tr></thead>
+            <thead className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
+              <tr>
+                <th className="py-2">Data</th>
+                <th>Insumo</th>
+                <th>Pacotes</th>
+                <th>Total</th>
+                <th />
+              </tr>
+            </thead>
             <tbody>
               {purchases.map((row) => (
                 <tr key={row.id} className="border-t border-gold/15">
@@ -90,6 +134,15 @@ function Compras() {
                   <td>{row.supplies?.name ?? row.supply_id}</td>
                   <td>{Number(row.packages)}</td>
                   <td>{formatBRL(Number(row.total_cost))}</td>
+                  <td className="whitespace-nowrap text-right">
+                    <button
+                      type="button"
+                      className="text-rose-700"
+                      onClick={() => void removePurchase(row)}
+                    >
+                      Apagar
+                    </button>
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -97,7 +150,9 @@ function Compras() {
         </section>
       ) : (
         <section>
-          <p className="mb-4 text-sm">Total registrado: <Money value={expenseTotal} /></p>
+          <p className="mb-4 text-sm">
+            Total registrado: <Money value={expenseTotal} />
+          </p>
           <ExpensesPanel
             expenses={expenses}
             onChanged={async (text) => {
@@ -112,7 +167,13 @@ function Compras() {
   );
 }
 
-function PurchaseForm({ supplies, onSaved }: { supplies: { id: string; name: string }[]; onSaved: () => Promise<void> }) {
+function PurchaseForm({
+  supplies,
+  onSaved,
+}: {
+  supplies: { id: string; name: string }[];
+  onSaved: () => Promise<void>;
+}) {
   const [supplyId, setSupplyId] = useState(supplies[0]?.id ?? "");
   const [packages, setPackages] = useState(1);
   const [total, setTotal] = useState(0);
@@ -124,23 +185,76 @@ function PurchaseForm({ supplies, onSaved }: { supplies: { id: string; name: str
       className="grid gap-3 rounded-lg border border-gold/20 p-4 md:grid-cols-3"
       onSubmit={(event) => {
         event.preventDefault();
-        void recordPurchase({ data: { supply_id: supplyId, packages, total_cost: total, supplier, note, purchased_at: date } }).then(onSaved);
+        void recordPurchase({
+          data: {
+            supply_id: supplyId,
+            packages,
+            total_cost: total,
+            supplier,
+            note,
+            purchased_at: date,
+          },
+        }).then(onSaved);
       }}
     >
       <p className="md:col-span-3 text-sm text-muted-foreground">
-        Só o que entra na vela. Impressora e guilhotina ficam em Gastos gerais. Se o item ainda não aparece na lista, cadastre em <Link to="/admin/insumos" className="text-gold-deep">Insumos</Link>.
+        Só o que entra na vela. Impressora e guilhotina ficam em Gastos gerais. Se o item ainda não
+        aparece na lista, cadastre em{" "}
+        <Link to="/admin/insumos" className="text-gold-deep">
+          Insumos
+        </Link>
+        .
       </p>
       <Field label="Insumo">
-        <select className={fieldClass} value={supplyId} onChange={(event) => setSupplyId(event.target.value)} required>
+        <select
+          className={fieldClass}
+          value={supplyId}
+          onChange={(event) => setSupplyId(event.target.value)}
+          required
+        >
           {supplies.length === 0 && <option value="">Cadastre um insumo primeiro</option>}
-          {supplies.map((supply) => <option key={supply.id} value={supply.id}>{supply.name}</option>)}
+          {supplies.map((supply) => (
+            <option key={supply.id} value={supply.id}>
+              {supply.name}
+            </option>
+          ))}
         </select>
       </Field>
-      <Field label="Pacotes"><input className={fieldClass} type="number" min={0.01} step="0.01" value={packages} onChange={(event) => setPackages(Number(event.target.value))} /></Field>
-      <Field label="Custo total"><MoneyInput value={total} onChange={(next) => setTotal(next ?? 0)} /></Field>
-      <Field label="Fornecedor"><input className={fieldClass} value={supplier} onChange={(event) => setSupplier(event.target.value)} /></Field>
-      <Field label="Data"><input className={fieldClass} type="date" value={date} onChange={(event) => setDate(event.target.value)} /></Field>
-      <Field label="Nota"><input className={fieldClass} value={note} onChange={(event) => setNote(event.target.value)} /></Field>
+      <Field label="Pacotes">
+        <input
+          className={fieldClass}
+          type="number"
+          min={0.01}
+          step="0.01"
+          value={packages}
+          onChange={(event) => setPackages(Number(event.target.value))}
+        />
+      </Field>
+      <Field label="Custo total">
+        <MoneyInput value={total} onChange={(next) => setTotal(next ?? 0)} />
+      </Field>
+      <Field label="Fornecedor">
+        <input
+          className={fieldClass}
+          value={supplier}
+          onChange={(event) => setSupplier(event.target.value)}
+        />
+      </Field>
+      <Field label="Data">
+        <input
+          className={fieldClass}
+          type="date"
+          value={date}
+          onChange={(event) => setDate(event.target.value)}
+        />
+      </Field>
+      <Field label="Nota">
+        <input
+          className={fieldClass}
+          value={note}
+          onChange={(event) => setNote(event.target.value)}
+        />
+      </Field>
       <button className="btn-gold md:col-span-3 px-4 py-2">Lançar compra</button>
     </form>
   );
@@ -161,7 +275,13 @@ const emptyExpense = (): ExpenseDraft => ({
   spent_at: new Date().toISOString().slice(0, 10),
 });
 
-function ExpensesPanel({ expenses, onChanged }: { expenses: Expense[]; onChanged: (message: string) => Promise<void> }) {
+function ExpensesPanel({
+  expenses,
+  onChanged,
+}: {
+  expenses: Expense[];
+  onChanged: (message: string) => Promise<void>;
+}) {
   const [form, setForm] = useState<ExpenseDraft>(emptyExpense);
 
   const save = async () => {
@@ -201,12 +321,27 @@ function ExpensesPanel({ expenses, onChanged }: { expenses: Expense[]; onChanged
         }}
       >
         <p className="md:col-span-2 text-sm text-muted-foreground">
-          Exemplo: impressora, guilhotina, adesivo, anúncio no Instagram. Não mistura com cera ou vidro.
+          Exemplo: impressora, guilhotina, adesivo, anúncio no Instagram. Não mistura com cera ou
+          vidro.
           {form.id ? " Você está editando um lançamento." : ""}
         </p>
-        <Field label="Descrição"><input className={fieldClass} required placeholder="Impressora, guilhotina…" value={form.description} onChange={(event) => setForm({ ...form, description: event.target.value })} /></Field>
+        <Field label="Descrição">
+          <input
+            className={fieldClass}
+            required
+            placeholder="Impressora, guilhotina…"
+            value={form.description}
+            onChange={(event) => setForm({ ...form, description: event.target.value })}
+          />
+        </Field>
         <Field label="Categoria">
-          <select className={fieldClass} value={form.category} onChange={(event) => setForm({ ...form, category: event.target.value as Expense["category"] })}>
+          <select
+            className={fieldClass}
+            value={form.category}
+            onChange={(event) =>
+              setForm({ ...form, category: event.target.value as Expense["category"] })
+            }
+          >
             <option value="equipamento">Equipamento</option>
             <option value="marketing">Marketing</option>
             <option value="frete">Frete</option>
@@ -214,12 +349,30 @@ function ExpensesPanel({ expenses, onChanged }: { expenses: Expense[]; onChanged
             <option value="outros">Outros</option>
           </select>
         </Field>
-        <Field label="Valor"><MoneyInput value={form.amount} onChange={(next) => setForm({ ...form, amount: next ?? 0 })} /></Field>
-        <Field label="Data"><input className={fieldClass} type="date" value={form.spent_at} onChange={(event) => setForm({ ...form, spent_at: event.target.value })} /></Field>
+        <Field label="Valor">
+          <MoneyInput
+            value={form.amount}
+            onChange={(next) => setForm({ ...form, amount: next ?? 0 })}
+          />
+        </Field>
+        <Field label="Data">
+          <input
+            className={fieldClass}
+            type="date"
+            value={form.spent_at}
+            onChange={(event) => setForm({ ...form, spent_at: event.target.value })}
+          />
+        </Field>
         <div className="md:col-span-2 flex flex-wrap gap-2">
-          <button className="btn-gold px-4 py-2">{form.id ? "Salvar alteração" : "Lançar gasto"}</button>
+          <button className="btn-gold px-4 py-2">
+            {form.id ? "Salvar alteração" : "Lançar gasto"}
+          </button>
           {form.id && (
-            <button type="button" className="btn-outline-gold px-4 py-2" onClick={() => setForm(emptyExpense())}>
+            <button
+              type="button"
+              className="btn-outline-gold px-4 py-2"
+              onClick={() => setForm(emptyExpense())}
+            >
               Cancelar
             </button>
           )}
@@ -246,17 +399,23 @@ function ExpensesPanel({ expenses, onChanged }: { expenses: Expense[]; onChanged
                 <button
                   type="button"
                   className="text-gold-deep"
-                  onClick={() => setForm({
-                    id: row.id,
-                    description: row.description,
-                    category: row.category,
-                    amount: Number(row.amount),
-                    spent_at: String(row.spent_at).slice(0, 10),
-                  })}
+                  onClick={() =>
+                    setForm({
+                      id: row.id,
+                      description: row.description,
+                      category: row.category,
+                      amount: Number(row.amount),
+                      spent_at: String(row.spent_at).slice(0, 10),
+                    })
+                  }
                 >
                   Editar
                 </button>
-                <button type="button" className="ml-3 text-rose-700" onClick={() => void remove(row)}>
+                <button
+                  type="button"
+                  className="ml-3 text-rose-700"
+                  onClick={() => void remove(row)}
+                >
                   Apagar
                 </button>
               </td>

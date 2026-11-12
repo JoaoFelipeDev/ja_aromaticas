@@ -274,6 +274,24 @@ export const recordPurchase = createServerFn({ method: "POST" })
     return true;
   });
 
+export const deletePurchase = createServerFn({ method: "POST" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase.rpc("delete_purchase", { p_purchase_id: id });
+    if (error) {
+      const text = error.message.toLowerCase();
+      if (text.includes("insumo já usado")) {
+        throw new Error("Esse insumo já saiu do estoque. Não dá para apagar a compra.");
+      }
+      if (text.includes("compra não encontrada")) {
+        throw new Error("Compra não encontrada.");
+      }
+      throw new Error(error.message);
+    }
+    return true;
+  });
+
 export const recordExpense = createServerFn({ method: "POST" })
   .validator(
     (input: {

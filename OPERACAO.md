@@ -45,7 +45,7 @@ Saldo inicial da conta entra no fluxo. Comprovantes ficam no bucket privado `fin
 
 ## Compras vs gastos
 
-- **Insumo:** cera, essência, pavio, vidro. Cadastre em Insumos e lance a nota em Compras de insumos. Dá para editar e apagar; se já tiver compra lançada, o painel bloqueia para não perder o histórico.
+- **Insumo:** cera, essência, pavio, vidro. Cadastre em Insumos e lance a nota em Compras de insumos. Dá para editar e apagar o cadastro; se já tiver compra lançada, o painel bloqueia para não perder o histórico. Compra lançada errada se apaga na lista — o estoque volta; se o material já foi usado na produção, o painel bloqueia.
 - **Gasto:** impressora, guilhotina, anúncio, taxa do cartão. Aba Gastos gerais, categoria equipamento / marketing / taxas.
 - **Produto:** o que vai à vitrine. Não use Produtos para lançar máquina da loja.
 
