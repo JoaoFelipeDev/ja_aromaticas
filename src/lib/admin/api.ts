@@ -18,6 +18,8 @@ import type {
   ShippingRate,
   SiteContent,
   Supply,
+  SupplyCategory,
+  SupplyUnit,
   Quote,
   Testimonial,
 } from "@/lib/admin/types";
@@ -122,11 +124,161 @@ export const loadSupplies = createServerFn({ method: "GET" }).handler(async () =
   return (data ?? []) as Supply[];
 });
 
+export const loadSupplyCatalog = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabase } = await requireAdmin();
+  const [{ data: categories, error: categoryError }, { data: units, error: unitError }] =
+    await Promise.all([
+      supabase.from("supply_categories").select("*").order("sort_order").order("name"),
+      supabase.from("supply_units").select("*").order("sort_order").order("code"),
+    ]);
+  if (categoryError) throw new Error(categoryError.message);
+  if (unitError) throw new Error(unitError.message);
+  return {
+    categories: (categories ?? []) as SupplyCategory[],
+    units: (units ?? []) as SupplyUnit[],
+  };
+});
+
+export type SupplyCategoryInput = {
+  id?: string;
+  name: string;
+};
+
+export const saveSupplyCategory = createServerFn({ method: "POST" })
+  .validator((input: SupplyCategoryInput) => input)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    const name = data.name.trim();
+    if (!name) throw new Error("Informe o nome da categoria.");
+    if (data.id) {
+      const { data: row, error } = await supabase
+        .from("supply_categories")
+        .update({ name })
+        .eq("id", data.id)
+        .select("*")
+        .single();
+      if (error) throw new Error(error.message);
+      return row as SupplyCategory;
+    }
+    const { count } = await supabase
+      .from("supply_categories")
+      .select("id", { count: "exact", head: true });
+    const payload = {
+      name,
+      slug: slugifyFinanceName(name),
+      sort_order: ((count ?? 0) + 1) * 10,
+    };
+    const { data: row, error } = await supabase
+      .from("supply_categories")
+      .insert(payload)
+      .select("*")
+      .single();
+    if (error?.code === "23505") {
+      const { data: retry, error: retryError } = await supabase
+        .from("supply_categories")
+        .insert({ ...payload, slug: `${payload.slug}_${Date.now().toString(36).slice(-4)}` })
+        .select("*")
+        .single();
+      if (retryError) throw new Error(retryError.message);
+      return retry as SupplyCategory;
+    }
+    if (error) throw new Error(error.message);
+    return row as SupplyCategory;
+  });
+
+export const deleteSupplyCategory = createServerFn({ method: "POST" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const { data: category, error: loadError } = await supabase
+      .from("supply_categories")
+      .select("slug")
+      .eq("id", id)
+      .maybeSingle();
+    if (loadError) throw new Error(loadError.message);
+    if (!category) throw new Error("Categoria não encontrada.");
+    const { count, error: countError } = await supabase
+      .from("supplies")
+      .select("id", { count: "exact", head: true })
+      .eq("category", category.slug);
+    if (countError) throw new Error(countError.message);
+    if ((count ?? 0) > 0) {
+      throw new Error(
+        "Essa categoria ainda tem insumo. Mude o insumo de categoria antes de apagar.",
+      );
+    }
+    const { error } = await supabase.from("supply_categories").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
+export type SupplyUnitInput = {
+  id?: string;
+  code: string;
+};
+
+export const saveSupplyUnit = createServerFn({ method: "POST" })
+  .validator((input: SupplyUnitInput) => input)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    const code = data.code.trim().toUpperCase();
+    if (!code) throw new Error("Informe a unidade (G, ML, UN…).");
+    if (!/^[A-Z0-9]{1,12}$/.test(code)) {
+      throw new Error("Unidade só pode ter letras e números, até 12 caracteres.");
+    }
+    if (data.id) {
+      const { data: row, error } = await supabase
+        .from("supply_units")
+        .update({ code })
+        .eq("id", data.id)
+        .select("*")
+        .single();
+      if (error?.code === "23505") throw new Error("Essa unidade já existe.");
+      if (error) throw new Error(error.message);
+      return row as SupplyUnit;
+    }
+    const { count } = await supabase
+      .from("supply_units")
+      .select("id", { count: "exact", head: true });
+    const { data: row, error } = await supabase
+      .from("supply_units")
+      .insert({ code, sort_order: ((count ?? 0) + 1) * 10 })
+      .select("*")
+      .single();
+    if (error?.code === "23505") throw new Error("Essa unidade já existe.");
+    if (error) throw new Error(error.message);
+    return row as SupplyUnit;
+  });
+
+export const deleteSupplyUnit = createServerFn({ method: "POST" })
+  .validator((id: string) => id)
+  .handler(async ({ data: id }) => {
+    const { supabase } = await requireAdmin();
+    const { data: unit, error: loadError } = await supabase
+      .from("supply_units")
+      .select("code")
+      .eq("id", id)
+      .maybeSingle();
+    if (loadError) throw new Error(loadError.message);
+    if (!unit) throw new Error("Unidade não encontrada.");
+    const { count, error: countError } = await supabase
+      .from("supplies")
+      .select("id", { count: "exact", head: true })
+      .eq("unit_type", unit.code);
+    if (countError) throw new Error(countError.message);
+    if ((count ?? 0) > 0) {
+      throw new Error("Essa unidade ainda tem insumo. Mude a unidade do insumo antes de apagar.");
+    }
+    const { error } = await supabase.from("supply_units").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+    return true;
+  });
+
 export type SupplyInput = {
   id?: string;
   name: string;
-  category: Supply["category"];
-  unit_type: Supply["unit_type"];
+  category: string;
+  unit_type: string;
   purchase_price: number;
   package_quantity: number;
   stock_quantity: number;
@@ -137,6 +289,8 @@ export const saveSupply = createServerFn({ method: "POST" })
   .validator((input: SupplyInput) => input)
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
+    if (!data.category) throw new Error("Escolha a categoria.");
+    if (!data.unit_type) throw new Error("Escolha a unidade.");
     const payload = {
       name: data.name.trim(),
       category: data.category,
@@ -150,6 +304,12 @@ export const saveSupply = createServerFn({ method: "POST" })
       ? supabase.from("supplies").update(payload).eq("id", data.id)
       : supabase.from("supplies").insert(payload);
     const { error } = await query;
+    if (error?.message.includes("supplies_category_fkey")) {
+      throw new Error("Escolha uma categoria cadastrada.");
+    }
+    if (error?.message.includes("supplies_unit_type_fkey")) {
+      throw new Error("Escolha uma unidade cadastrada.");
+    }
     if (error) throw new Error(error.message);
     return true;
   });
@@ -538,7 +698,6 @@ async function loadMercadoPagoStatus(
     mode: map.get("mp_mode") === "test" ? ("test" as const) : ("prod" as const),
     testTokenSet: Boolean(map.get("mp_access_token_test")?.trim()),
     prodTokenSet: Boolean(map.get("mp_access_token_prod")?.trim()),
-    webhookSet: Boolean(map.get("mp_webhook_secret")?.trim()),
   };
 }
 
@@ -555,7 +714,6 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
         mode: "test" | "prod";
         accessTokenTest: string;
         accessTokenProd: string;
-        webhookSecret: string;
       };
     }) => input,
   )
@@ -583,13 +741,6 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
       secrets.push({
         key: "mp_access_token_prod",
         value: data.mercadoPago.accessTokenProd.trim(),
-        updated_at: new Date().toISOString(),
-      });
-    }
-    if (data.mercadoPago.webhookSecret.trim()) {
-      secrets.push({
-        key: "mp_webhook_secret",
-        value: data.mercadoPago.webhookSecret.trim(),
         updated_at: new Date().toISOString(),
       });
     }

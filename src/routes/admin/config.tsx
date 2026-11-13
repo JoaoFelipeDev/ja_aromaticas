@@ -19,7 +19,6 @@ function Config() {
   const [mpStatus, setMpStatus] = useState(initial.mercadoPago);
   const [mpTestToken, setMpTestToken] = useState("");
   const [mpProdToken, setMpProdToken] = useState("");
-  const [mpWebhook, setMpWebhook] = useState("");
   const [hero, setHero] = useState(initial.hero);
   const [rates, setRates] = useState(initial.rates);
   const [message, setMessage] = useState<string | null>(null);
@@ -42,7 +41,6 @@ function Config() {
                 mode: mpMode,
                 accessTokenTest: mpTestToken,
                 accessTokenProd: mpProdToken,
-                webhookSecret: mpWebhook,
               },
             },
           })
@@ -51,11 +49,9 @@ function Config() {
                 mode: mpMode,
                 testTokenSet: mpStatus.testTokenSet || Boolean(mpTestToken.trim()),
                 prodTokenSet: mpStatus.prodTokenSet || Boolean(mpProdToken.trim()),
-                webhookSet: mpStatus.webhookSet || Boolean(mpWebhook.trim()),
               });
               setMpTestToken("");
               setMpProdToken("");
-              setMpWebhook("");
               setMessage("Configurações salvas.");
             })
             .catch((err: unknown) =>
@@ -168,9 +164,10 @@ function Config() {
           <div>
             <h2 className="font-serif text-2xl">Pagamento da loja (Mercado Pago)</h2>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Aqui entra o token que faz a cliente pagar na vitrine (Pix ou cartão). Não é o
-              caderninho do Nubank e não é a Public Key. No Mercado Pago: Sua integração →
-              Credenciais → Access Token. Teste começa com TEST-. Produção começa com APP_USR-.
+              Token para a cliente pagar na vitrine: Pix, crédito ou débito. Sem assinatura e sem
+              cobrança recorrente. Não é o caderninho do Nubank e não é a Public Key. No Mercado
+              Pago: Sua integração → Credenciais → Access Token. Teste começa com TEST-. Produção
+              começa com APP_USR-.
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -197,9 +194,6 @@ function Config() {
             {mpStatus.prodTokenSet
               ? " Token de produção já está salvo."
               : " Token de produção ainda não foi colocado."}
-            {mpStatus.webhookSet
-              ? " Segredo do webhook já está salvo."
-              : " Segredo do webhook ainda não foi colocado."}
           </p>
           <div className="grid gap-4 md:grid-cols-2">
             <Field label="Access Token de teste (TEST-…)">
@@ -228,20 +222,6 @@ function Config() {
                 }
                 value={mpProdToken}
                 onChange={(event) => setMpProdToken(event.target.value)}
-              />
-            </Field>
-            <Field label="Segredo do webhook (assinatura)">
-              <input
-                className={fieldClass}
-                type="password"
-                autoComplete="off"
-                placeholder={
-                  mpStatus.webhookSet
-                    ? "Deixe em branco para manter o atual"
-                    : "Cole o secret do webhook"
-                }
-                value={mpWebhook}
-                onChange={(event) => setMpWebhook(event.target.value)}
               />
             </Field>
             <Field label="Estimativa de taxa no dashboard (%)">

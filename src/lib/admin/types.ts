@@ -21,11 +21,24 @@ export type AdminProduct = {
   active: boolean;
 };
 
+export type SupplyCategory = {
+  id: string;
+  name: string;
+  slug: string;
+  sort_order: number;
+};
+
+export type SupplyUnit = {
+  id: string;
+  code: string;
+  sort_order: number;
+};
+
 export type Supply = {
   id: string;
   name: string;
-  category: "cera" | "essencia" | "pavio" | "vidro" | "embalagem" | "outro";
-  unit_type: "UN" | "ML" | "G" | "KG";
+  category: string;
+  unit_type: string;
   purchase_price: number;
   package_quantity: number;
   unit_cost: number;

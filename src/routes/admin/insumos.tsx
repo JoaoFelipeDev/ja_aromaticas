@@ -10,43 +10,57 @@ import {
 } from "@/components/admin/ui";
 import {
   deleteSupply,
+  deleteSupplyCategory,
+  deleteSupplyUnit,
   loadAdminProducts,
   loadRecipes,
   loadSupplies,
+  loadSupplyCatalog,
   produceBatch,
   saveRecipe,
   saveSupply,
+  saveSupplyCategory,
+  saveSupplyUnit,
   type SupplyInput,
 } from "@/lib/admin/api";
 import { calculateProfitMargin, calculateRecipeCost } from "@/lib/admin/finance";
-import type { RecipeLine, Supply } from "@/lib/admin/types";
+import type { RecipeLine, Supply, SupplyCategory, SupplyUnit } from "@/lib/admin/types";
 
 export const Route = createFileRoute("/admin/insumos")({
   loader: async () => {
-    const [supplies, recipes, products] = await Promise.all([
+    const [supplies, recipes, products, catalog] = await Promise.all([
       loadSupplies(),
       loadRecipes(),
       loadAdminProducts(),
+      loadSupplyCatalog(),
     ]);
-    return { supplies, recipes, products };
+    return { supplies, recipes, products, ...catalog };
   },
   head: () => ({ meta: [{ title: "Insumos — Admin JS Aromas" }] }),
   component: Insumos,
 });
 
-const emptySupply: SupplyInput = {
-  name: "",
-  category: "cera",
-  unit_type: "G",
-  purchase_price: 0,
-  package_quantity: 1,
-  stock_quantity: 0,
-  min_stock: 0,
-};
+function emptySupply(categories: SupplyCategory[], units: SupplyUnit[]): SupplyInput {
+  return {
+    name: "",
+    category: categories[0]?.slug ?? "",
+    unit_type: units.find((row) => row.code === "G")?.code ?? units[0]?.code ?? "",
+    purchase_price: 0,
+    package_quantity: 1,
+    stock_quantity: 0,
+    min_stock: 0,
+  };
+}
+
+function categoryLabel(categories: SupplyCategory[], slug: string) {
+  return categories.find((row) => row.slug === slug)?.name ?? slug;
+}
 
 function Insumos() {
   const initial = Route.useLoaderData();
   const [supplies, setSupplies] = useState(initial.supplies);
+  const [categories, setCategories] = useState(initial.categories);
+  const [units, setUnits] = useState(initial.units);
   const [recipes, setRecipes] = useState(initial.recipes);
   const [products] = useState(initial.products);
   const [editing, setEditing] = useState<SupplyInput | null>(null);
@@ -74,10 +88,23 @@ function Insumos() {
     );
   };
 
+  const refreshCatalog = async () => {
+    const catalog = await loadSupplyCatalog();
+    setCategories(catalog.categories);
+    setUnits(catalog.units);
+    return catalog;
+  };
+
   const refresh = async () => {
-    const [nextSupplies, nextRecipes] = await Promise.all([loadSupplies(), loadRecipes()]);
+    const [nextSupplies, nextRecipes, catalog] = await Promise.all([
+      loadSupplies(),
+      loadRecipes(),
+      loadSupplyCatalog(),
+    ]);
     setSupplies(nextSupplies);
     setRecipes(nextRecipes);
+    setCategories(catalog.categories);
+    setUnits(catalog.units);
     setLines(
       nextRecipes
         .filter((row) => row.product_id === productId)
@@ -102,6 +129,8 @@ function Insumos() {
     }
   };
 
+  const shownLines = lines.length ? lines : [{ supply_id: "", quantity_used: 0 }];
+
   return (
     <AdminShell
       title="Insumos e fichas"
@@ -109,7 +138,7 @@ function Insumos() {
         <button
           type="button"
           className="btn-gold px-4 py-2"
-          onClick={() => setEditing({ ...emptySupply })}
+          onClick={() => setEditing(emptySupply(categories, units))}
         >
           Novo insumo
         </button>
@@ -121,12 +150,16 @@ function Insumos() {
         <Link to="/admin/compras" search={{ aba: "gastos" }} className="text-gold-deep">
           Gastos gerais
         </Link>
-        .
+        . Categoria e unidade vocês cadastram, editam e apagam aqui embaixo.
       </p>
       <div className="grid gap-10 lg:grid-cols-2">
         <section>
           <h2 className="font-serif text-2xl">Insumos</h2>
-          <table className="mt-4 w-full text-left text-sm">
+          <p className="mt-1 mb-4 max-w-lg text-sm text-muted-foreground">
+            O que está no estoque: cera, essência, pavio, vidro, caixa. Balança, soprador e
+            termômetro não entram aqui — vão em Gastos gerais.
+          </p>
+          <table className="w-full text-left text-sm">
             <thead className="text-xs uppercase tracking-[0.14em] text-muted-foreground">
               <tr>
                 <th className="py-2">Nome</th>
@@ -141,7 +174,7 @@ function Insumos() {
                   <td className="py-3">
                     {supply.name}
                     <p className="text-xs text-muted-foreground">
-                      {supply.category} · {supply.unit_type}
+                      {categoryLabel(categories, supply.category)} · {supply.unit_type}
                     </p>
                   </td>
                   <td>
@@ -179,6 +212,12 @@ function Insumos() {
         </section>
         <section>
           <h2 className="font-serif text-2xl">Ficha técnica</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Receita de cada vela. Escolhe o produto e diz o que entra em 1 unidade: gramas de cera,
+            mililitros de essência, 1 pavio, 1 vidro. O custo e a margem saem daí. Produzir lote
+            baixa esses insumos do estoque e soma as velas prontas. Sem receita, o custo fica R$
+            0,00.
+          </p>
           <select
             className={`${fieldClass} mt-4`}
             value={productId}
@@ -191,15 +230,16 @@ function Insumos() {
             ))}
           </select>
           <div className="mt-4 space-y-3">
-            {(lines.length ? lines : [{ supply_id: "", quantity_used: 0 }]).map((line, index) => (
-              <div key={`${line.supply_id}-${index}`} className="grid grid-cols-[1fr_7rem] gap-2">
+            {shownLines.map((line, index) => (
+              <div
+                key={`${line.supply_id}-${index}`}
+                className="grid grid-cols-[1fr_7rem_auto] gap-2"
+              >
                 <select
                   className={fieldClass}
                   value={line.supply_id}
                   onChange={(event) => {
-                    const next = [
-                      ...(lines.length ? lines : [{ supply_id: "", quantity_used: 0 }]),
-                    ];
+                    const next = [...shownLines];
                     next[index] = { ...next[index]!, supply_id: event.target.value };
                     setLines(next);
                   }}
@@ -218,21 +258,24 @@ function Insumos() {
                   step="0.01"
                   value={line.quantity_used}
                   onChange={(event) => {
-                    const next = [
-                      ...(lines.length ? lines : [{ supply_id: "", quantity_used: 0 }]),
-                    ];
+                    const next = [...shownLines];
                     next[index] = { ...next[index]!, quantity_used: Number(event.target.value) };
                     setLines(next);
                   }}
                 />
+                <button
+                  type="button"
+                  className="text-sm text-rose-700"
+                  onClick={() => setLines(shownLines.filter((_, row) => row !== index))}
+                >
+                  Apagar
+                </button>
               </div>
             ))}
             <button
               type="button"
               className="text-sm text-gold-deep"
-              onClick={() =>
-                setLines([...(lines.length ? lines : []), { supply_id: "", quantity_used: 0 }])
-              }
+              onClick={() => setLines([...shownLines, { supply_id: "", quantity_used: 0 }])}
             >
               + linha
             </button>
@@ -286,11 +329,22 @@ function Insumos() {
           </div>
         </section>
       </div>
+      <CatalogLists
+        categories={categories}
+        units={units}
+        onChanged={async (text) => {
+          await refreshCatalog();
+          setMessage(text);
+        }}
+      />
       {message && <p className="mt-6 text-sm">{message}</p>}
       {editing && (
         <SupplyForm
           value={editing}
+          categories={categories}
+          units={units}
           onClose={() => setEditing(null)}
+          onCatalogChanged={refreshCatalog}
           onSaved={async () => {
             await refresh();
             setEditing(null);
@@ -321,20 +375,207 @@ function toCost(supplies: Supply[]) {
   };
 }
 
+function CatalogLists({
+  categories,
+  units,
+  onChanged,
+}: {
+  categories: SupplyCategory[];
+  units: SupplyUnit[];
+  onChanged: (text: string) => Promise<void>;
+}) {
+  const [categoryForm, setCategoryForm] = useState({ id: "", name: "" });
+  const [unitForm, setUnitForm] = useState({ id: "", code: "" });
+
+  return (
+    <div className="mt-12 grid gap-10 lg:grid-cols-2">
+      <section>
+        <h2 className="font-serif text-2xl">Categorias</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          Cera, essência, tampa, adesivo — o que vocês usarem. Edite o nome ou apague se não tiver
+          insumo nela.
+        </p>
+        <form
+          className="flex flex-wrap gap-3 rounded-lg border border-gold/20 p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveSupplyCategory({
+              data: {
+                id: categoryForm.id || undefined,
+                name: categoryForm.name,
+              },
+            })
+              .then(async () => {
+                setCategoryForm({ id: "", name: "" });
+                await onChanged("Categoria salva.");
+              })
+              .catch((err: unknown) =>
+                onChanged(err instanceof Error ? err.message : "Não salvou a categoria."),
+              );
+          }}
+        >
+          <Field label="Nome">
+            <input
+              className={fieldClass}
+              required
+              value={categoryForm.name}
+              onChange={(event) => setCategoryForm({ ...categoryForm, name: event.target.value })}
+            />
+          </Field>
+          <div className="flex items-end gap-2">
+            <button className="btn-gold px-4 py-2">
+              {categoryForm.id ? "Atualizar" : "Criar categoria"}
+            </button>
+            {categoryForm.id && (
+              <button
+                type="button"
+                className="btn-outline-gold px-4 py-2"
+                onClick={() => setCategoryForm({ id: "", name: "" })}
+              >
+                Cancelar
+              </button>
+            )}
+          </div>
+        </form>
+        <table className="mt-4 w-full text-left text-sm">
+          <tbody>
+            {categories.map((row) => (
+              <tr key={row.id} className="border-t border-gold/15">
+                <td className="py-3">{row.name}</td>
+                <td className="whitespace-nowrap text-right">
+                  <button
+                    type="button"
+                    className="text-gold-deep"
+                    onClick={() => setCategoryForm({ id: row.id, name: row.name })}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    className="ml-3 text-rose-700"
+                    onClick={() => {
+                      if (!window.confirm(`Apagar a categoria “${row.name}”?`)) return;
+                      void deleteSupplyCategory({ data: row.id })
+                        .then(() => onChanged("Categoria apagada."))
+                        .catch((err: unknown) =>
+                          onChanged(err instanceof Error ? err.message : "Não apagou."),
+                        );
+                    }}
+                  >
+                    Apagar
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+      <section>
+        <h2 className="font-serif text-2xl">Unidades</h2>
+        <p className="mb-4 text-sm text-muted-foreground">
+          G, ML, UN, KG — ou outra, se precisar (L, CX…).
+        </p>
+        <form
+          className="flex flex-wrap gap-3 rounded-lg border border-gold/20 p-4"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void saveSupplyUnit({
+              data: {
+                id: unitForm.id || undefined,
+                code: unitForm.code,
+              },
+            })
+              .then(async () => {
+                setUnitForm({ id: "", code: "" });
+                await onChanged("Unidade salva.");
+              })
+              .catch((err: unknown) =>
+                onChanged(err instanceof Error ? err.message : "Não salvou a unidade."),
+              );
+          }}
+        >
+          <Field label="Unidade">
+            <input
+              className={fieldClass}
+              required
+              value={unitForm.code}
+              onChange={(event) => setUnitForm({ ...unitForm, code: event.target.value })}
+            />
+          </Field>
+          <div className="flex items-end gap-2">
+            <button className="btn-gold px-4 py-2">
+              {unitForm.id ? "Atualizar" : "Criar unidade"}
+            </button>
+            {unitForm.id && (
+              <button
+                type="button"
+                className="btn-outline-gold px-4 py-2"
+                onClick={() => setUnitForm({ id: "", code: "" })}
+              >
+                Cancelar
+              </button>
+            )}
+          </div>
+        </form>
+        <table className="mt-4 w-full text-left text-sm">
+          <tbody>
+            {units.map((row) => (
+              <tr key={row.id} className="border-t border-gold/15">
+                <td className="py-3">{row.code}</td>
+                <td className="whitespace-nowrap text-right">
+                  <button
+                    type="button"
+                    className="text-gold-deep"
+                    onClick={() => setUnitForm({ id: row.id, code: row.code })}
+                  >
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    className="ml-3 text-rose-700"
+                    onClick={() => {
+                      if (!window.confirm(`Apagar a unidade “${row.code}”?`)) return;
+                      void deleteSupplyUnit({ data: row.id })
+                        .then(() => onChanged("Unidade apagada."))
+                        .catch((err: unknown) =>
+                          onChanged(err instanceof Error ? err.message : "Não apagou."),
+                        );
+                    }}
+                  >
+                    Apagar
+                  </button>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </section>
+    </div>
+  );
+}
+
 function SupplyForm({
   value,
+  categories,
+  units,
   onClose,
+  onCatalogChanged,
   onSaved,
   onDeleted,
 }: {
   value: SupplyInput;
+  categories: SupplyCategory[];
+  units: SupplyUnit[];
   onClose: () => void;
+  onCatalogChanged: () => Promise<unknown>;
   onSaved: () => Promise<void>;
   onDeleted: () => Promise<void>;
 }) {
   const [form, setForm] = useState(value);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [newCategory, setNewCategory] = useState("");
+  const [newUnit, setNewUnit] = useState("");
   const remove = async () => {
     if (!form.id) return;
     if (
@@ -382,32 +623,90 @@ function SupplyForm({
               <select
                 className={fieldClass}
                 value={form.category}
-                onChange={(event) =>
-                  setForm({ ...form, category: event.target.value as SupplyInput["category"] })
-                }
+                onChange={(event) => setForm({ ...form, category: event.target.value })}
               >
-                <option value="cera">Cera</option>
-                <option value="essencia">Essência</option>
-                <option value="pavio">Pavio</option>
-                <option value="vidro">Vidro</option>
-                <option value="embalagem">Embalagem</option>
-                <option value="outro">Outro</option>
+                {categories.length === 0 && <option value="">Cadastre uma categoria</option>}
+                {categories.map((row) => (
+                  <option key={row.id} value={row.slug}>
+                    {row.name}
+                  </option>
+                ))}
               </select>
             </Field>
             <Field label="Unidade">
               <select
                 className={fieldClass}
                 value={form.unit_type}
-                onChange={(event) =>
-                  setForm({ ...form, unit_type: event.target.value as SupplyInput["unit_type"] })
-                }
+                onChange={(event) => setForm({ ...form, unit_type: event.target.value })}
               >
-                <option value="UN">UN</option>
-                <option value="ML">ML</option>
-                <option value="G">G</option>
-                <option value="KG">KG</option>
+                {units.length === 0 && <option value="">Cadastre uma unidade</option>}
+                {units.map((row) => (
+                  <option key={row.id} value={row.code}>
+                    {row.code}
+                  </option>
+                ))}
               </select>
             </Field>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            <div className="flex gap-2">
+              <input
+                className={fieldClass}
+                placeholder="Nova categoria"
+                value={newCategory}
+                onChange={(event) => setNewCategory(event.target.value)}
+              />
+              <button
+                type="button"
+                className="shrink-0 text-sm text-gold-deep"
+                disabled={pending || !newCategory.trim()}
+                onClick={() => {
+                  setPending(true);
+                  void saveSupplyCategory({ data: { name: newCategory } })
+                    .then(async (row) => {
+                      setNewCategory("");
+                      await onCatalogChanged();
+                      setForm((current) => ({ ...current, category: row.slug }));
+                      setPending(false);
+                    })
+                    .catch((err: unknown) => {
+                      setPending(false);
+                      setError(err instanceof Error ? err.message : "Não criou a categoria.");
+                    });
+                }}
+              >
+                Criar
+              </button>
+            </div>
+            <div className="flex gap-2">
+              <input
+                className={fieldClass}
+                placeholder="Nova unidade"
+                value={newUnit}
+                onChange={(event) => setNewUnit(event.target.value)}
+              />
+              <button
+                type="button"
+                className="shrink-0 text-sm text-gold-deep"
+                disabled={pending || !newUnit.trim()}
+                onClick={() => {
+                  setPending(true);
+                  void saveSupplyUnit({ data: { code: newUnit } })
+                    .then(async (row) => {
+                      setNewUnit("");
+                      await onCatalogChanged();
+                      setForm((current) => ({ ...current, unit_type: row.code }));
+                      setPending(false);
+                    })
+                    .catch((err: unknown) => {
+                      setPending(false);
+                      setError(err instanceof Error ? err.message : "Não criou a unidade.");
+                    });
+                }}
+              >
+                Criar
+              </button>
+            </div>
           </div>
           <Field label="Preço da embalagem">
             <MoneyInput

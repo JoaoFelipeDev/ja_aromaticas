@@ -1,4 +1,4 @@
-export type UnitType = "UN" | "ML" | "G" | "KG";
+export type UnitType = string;
 export type MarginTier = "high" | "medium" | "low";
 
 export type RecipeLine = {

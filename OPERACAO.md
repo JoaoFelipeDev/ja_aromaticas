@@ -24,7 +24,7 @@ A sessão precisa ser renovada depois dessa marcação.
 | `/admin/pedidos` | Status, rastreio, cancelamento (estoque volta sozinho) |
 | `/admin/orcamentos` | Empresas que falam fora do site: itens, preço especial, envio e conversão em pedido |
 | `/admin/produtos` | Catálogo, fotos no bucket `produtos`, estoque e custo |
-| `/admin/insumos` | Insumos (editar e apagar), ficha técnica e produção de lote |
+| `/admin/insumos` | Insumos, categorias, unidades, ficha técnica e produção de lote (tudo com editar e apagar) |
 | `/admin/compras` | Compra de insumo (cera, vidro) e gastos gerais (impressora, guilhotina, anúncio) |
 | `/admin/financeiro` | Fluxo de caixa, contas a pagar/receber, lançamentos avulsos e relatórios |
 | `/admin/cupons` | Percentual, valor fixo ou frete grátis |
@@ -45,7 +45,7 @@ Comprovantes ficam no bucket privado `financeiro`.
 
 ## Compras vs gastos
 
-- **Insumo:** cera, essência, pavio, vidro. Cadastre em Insumos e lance a nota em Compras de insumos. Dá para editar e apagar o cadastro; se já tiver compra lançada, o painel bloqueia para não perder o histórico. Compra lançada errada se apaga na lista — o estoque volta; se o material já foi usado na produção, o painel bloqueia.
+- **Insumo:** cera, essência, pavio, vidro. Cadastre em Insumos e lance a nota em Compras de insumos. Categoria e unidade também se cadastram, editam e apagam nessa tela. Dá para editar e apagar o cadastro; se já tiver compra lançada, o painel bloqueia para não perder o histórico. Compra lançada errada se apaga na lista — o estoque volta; se o material já foi usado na produção, o painel bloqueia.
 - **Gasto:** impressora, guilhotina, anúncio, taxa do cartão. Aba Gastos gerais, categoria equipamento / marketing / taxas.
 - **Produto:** o que vai à vitrine. Não use Produtos para lançar máquina da loja.
 
@@ -74,11 +74,11 @@ No Mercado Pago (Sua integração → Credenciais):
 
 1. Cole o Access Token de **teste** (`TEST-…`) e o de **produção** (`APP_USR-…`).
 2. Escolha Teste ou Produção na mesma tela. Só um vale por vez.
-3. Segredo do webhook (assinatura) no mesmo bloco.
-4. Webhook de pagamentos: `https://SEU-DOMINIO/api/mercadopago/webhook`.
+3. Checkout da loja: Pix, crédito e débito. Sem assinatura/recorrência.
+4. No Mercado Pago, webhook de pagamentos: `https://SEU-DOMINIO/api/mercadopago/webhook`.
 5. URLs de retorno: `/pedido/{id}`.
 
-A **estimativa de taxa (%)** só entra no dashboard. Não é a taxa cobrada da cliente. Se o painel estiver vazio, o servidor ainda aceita `MP_ACCESS_TOKEN` e `MP_WEBHOOK_SECRET` no ambiente.
+A **estimativa de taxa (%)** só entra no dashboard. Não é a taxa cobrada da cliente. Se o painel estiver vazio, o servidor ainda aceita `MP_ACCESS_TOKEN` no ambiente.
 
 ## Backups
 
