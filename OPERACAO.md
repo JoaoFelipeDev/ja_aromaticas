@@ -29,7 +29,7 @@ A sessão precisa ser renovada depois dessa marcação.
 | `/admin/financeiro` | Fluxo de caixa, contas a pagar/receber, lançamentos avulsos e relatórios |
 | `/admin/cupons` | Percentual, valor fixo ou frete grátis |
 | `/admin/conteudo` | Textos das páginas, benefícios, depoimentos |
-| `/admin/config` | Empresa, hero, frete grátis, taxa MP, tabela por UF |
+| `/admin/config` | Empresa, hero, campanhas da home (Natal, datas), frete grátis, taxa MP, tabela por UF |
 
 ## Financeiro
 
@@ -56,6 +56,10 @@ Comprovantes ficam no bucket privado `financeiro`.
 - **Produzir lote** baixa insumos da ficha, soma o estoque da vela e atualiza o custo de produção.
 - Ajuste manual no produto exige motivo.
 
+## Campanhas da home
+
+Em **Config → Campanhas da home**: foto larga, título, para onde o clique leva, e datas. Use para Natal, Dia das Crianças, Dia das Mães. Várias fotos viram carrossel com pontinhos. Fora do período (ou desligada), some e volta o hero da boutique.
+
 ## Pedidos e e-mail de envio
 
 No painel, ao marcar **enviado** com rastreio, o e-mail sai direto. O webhook `x-loja-secret` em `/api/loja/pedido` continua opcional.
@@ -64,7 +68,7 @@ Status: `aguardando_pagamento` → `pago` → `em_separacao` → `enviado` → `
 
 ## Orçamentos B2B
 
-Empresa que chega por WhatsApp, e-mail ou visita: abra **Orçamentos**, monte os itens com preço especial e envie. **PDF no WhatsApp** abre o Share com o arquivo; escolha WhatsApp para enviar. Se aceitarem, **Gerar pedido e pagamento**. O pedido aparece em Pedidos com link do Mercado Pago. Se o estoque não cobrir a quantidade (encomenda de 100, 1000…), o pedido sai mesmo assim: reserva o que houver e avisa o restante a produzir. CPF ou CNPJ, endereço e ao menos um produto do catálogo são obrigatórios para converter. Sem `RESEND_API_KEY`, use WhatsApp ou PDF.
+Empresa, visita ou venda off-line (velvet natalina, personalizado): abra **Orçamentos**, monte os itens com preço especial e envie. Pode pegar do catálogo ou **item avulso** (nome, quantidade e preço, sem cadastrar na vitrine). **PDF no WhatsApp** abre o Share com o arquivo; escolha WhatsApp para enviar. Se aceitarem, **Gerar pedido e pagamento**. O pedido aparece em Pedidos com link do Mercado Pago. Se o estoque não cobrir a quantidade (encomenda de 100, 1000…), o pedido sai mesmo assim: reserva o que houver e avisa o restante a produzir. Item avulso não baixa estoque. CPF ou CNPJ e endereço são obrigatórios para converter. Sem `RESEND_API_KEY`, use WhatsApp ou PDF.
 
 ## Pagamento
 

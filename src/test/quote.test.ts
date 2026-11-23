@@ -1,11 +1,13 @@
 import { describe, expect, it } from "vitest";
 import {
+  convertQuoteError,
   quotePdfFilename,
   quoteStockGaps,
   quoteTotals,
   quoteWhatsAppCaption,
   quoteWhatsAppMessage,
   quoteWhatsAppUrl,
+  usableQuoteItems,
 } from "@/lib/admin/quote";
 import { formatCnpj, formatCpfCnpj, toWhatsAppPhone } from "@/lib/brazil";
 
@@ -37,6 +39,19 @@ describe("orçamento", () => {
         [{ id: "ambar", stock: 20 }],
       ),
     ).toEqual([{ name: "Vela Âmbar", qty: 100, stock: 20, missing: 80 }]);
+  });
+
+  it("aceita item avulso sem produto do catálogo e ignora estoque", () => {
+    expect(
+      usableQuoteItems([
+        { product_id: "", name: "  Velvet natalina  ", unit_price: 45.6, qty: 10 },
+        { name: "", unit_price: 10, qty: 1 },
+      ]),
+    ).toEqual([{ product_id: null, name: "Velvet natalina", unit_price: 46, qty: 10 }]);
+    expect(
+      quoteStockGaps([{ name: "Velvet natalina", qty: 10 }], [{ id: "ambar", stock: 0 }]),
+    ).toEqual([]);
+    expect(convertQuoteError("item sem produto")).toContain("item avulso");
   });
 });
 

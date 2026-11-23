@@ -1,7 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { AdminShell, Field, MoneyInput, fieldClass } from "@/components/admin/ui";
+import { AdminShell, Field, FileButton, MoneyInput, fieldClass } from "@/components/admin/ui";
 import { loadAdminConfig, saveAdminConfig } from "@/lib/admin/api";
+import { CAMPAIGN_LINKS, emptyCampaign, type CampaignSlide } from "@/lib/campaigns";
+import { productImageUrl } from "@/lib/catalog";
+import { getBrowserSupabase } from "@/lib/supabase/browser";
 
 export const Route = createFileRoute("/admin/config")({
   loader: () => loadAdminConfig(),
@@ -20,8 +23,25 @@ function Config() {
   const [mpTestToken, setMpTestToken] = useState("");
   const [mpProdToken, setMpProdToken] = useState("");
   const [hero, setHero] = useState(initial.hero);
+  const [campaigns, setCampaigns] = useState<CampaignSlide[]>(initial.campaigns);
   const [rates, setRates] = useState(initial.rates);
   const [message, setMessage] = useState<string | null>(null);
+
+  const patchCampaign = (id: string, partial: Partial<CampaignSlide>) => {
+    setCampaigns((rows) => rows.map((row) => (row.id === id ? { ...row, ...partial } : row)));
+  };
+
+  const uploadCampaign = async (id: string, file: File) => {
+    const path = `campaigns/${id}-${Date.now()}.jpg`;
+    const { error } = await getBrowserSupabase()
+      .storage.from("produtos")
+      .upload(path, file, { upsert: true, contentType: file.type });
+    if (error) {
+      setMessage(error.message);
+      return;
+    }
+    patchCampaign(id, { image_path: path });
+  };
 
   return (
     <AdminShell title="Configurações">
@@ -36,6 +56,7 @@ function Config() {
               freeShippingFrom,
               mpFeePercent,
               hero,
+              campaigns,
               rates,
               mercadoPago: {
                 mode: mpMode,
@@ -159,6 +180,124 @@ function Config() {
               onChange={(next) => setFreeShippingFrom(next ?? 0)}
             />
           </Field>
+        </section>
+        <section className="space-y-4">
+          <div>
+            <h2 className="font-serif text-2xl">Campanhas da home</h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+              Foto larga na entrada da loja, no estilo de coleção (Natal, Dia das Crianças, Dia das
+              Mães). Com data de início e fim, some sozinha. Sem data, fica até desligar. Sem
+              campanha no ar, volta o hero de sempre.
+            </p>
+          </div>
+          {campaigns.map((campaign) => (
+            <div
+              key={campaign.id}
+              className="grid gap-4 rounded-lg border border-gold/20 p-4 md:grid-cols-[10rem_1fr]"
+            >
+              <div className="space-y-2">
+                {campaign.image_path ? (
+                  <img
+                    src={productImageUrl(campaign.image_path)}
+                    alt=""
+                    className="aspect-[4/3] w-full rounded-md object-cover"
+                  />
+                ) : (
+                  <div className="grid aspect-[4/3] place-items-center rounded-md border border-dashed border-gold/30 text-xs text-muted-foreground">
+                    Sem foto
+                  </div>
+                )}
+                <FileButton onFile={(file) => void uploadCampaign(campaign.id, file)}>
+                  Enviar foto
+                </FileButton>
+              </div>
+              <div className="grid gap-3 md:grid-cols-2">
+                <Field label="Título">
+                  <input
+                    className={fieldClass}
+                    placeholder="Coleção de Natal"
+                    value={campaign.title}
+                    onChange={(event) => patchCampaign(campaign.id, { title: event.target.value })}
+                  />
+                </Field>
+                <Field label="Subtítulo">
+                  <input
+                    className={fieldClass}
+                    placeholder="JS Aromas"
+                    value={campaign.subtitle}
+                    onChange={(event) =>
+                      patchCampaign(campaign.id, { subtitle: event.target.value })
+                    }
+                  />
+                </Field>
+                <Field label="Abre em">
+                  <select
+                    className={fieldClass}
+                    value={
+                      CAMPAIGN_LINKS.some((item) => item.href === campaign.href)
+                        ? campaign.href
+                        : "/colecao/lancamentos"
+                    }
+                    onChange={(event) => patchCampaign(campaign.id, { href: event.target.value })}
+                  >
+                    {CAMPAIGN_LINKS.map((item) => (
+                      <option key={item.href} value={item.href}>
+                        {item.label}
+                      </option>
+                    ))}
+                  </select>
+                </Field>
+                <Field label="No ar">
+                  <select
+                    className={fieldClass}
+                    value={campaign.active ? "sim" : "nao"}
+                    onChange={(event) =>
+                      patchCampaign(campaign.id, { active: event.target.value === "sim" })
+                    }
+                  >
+                    <option value="sim">Ligada</option>
+                    <option value="nao">Desligada</option>
+                  </select>
+                </Field>
+                <Field label="Começa em">
+                  <input
+                    className={fieldClass}
+                    type="date"
+                    value={campaign.starts_on ?? ""}
+                    onChange={(event) =>
+                      patchCampaign(campaign.id, { starts_on: event.target.value || null })
+                    }
+                  />
+                </Field>
+                <Field label="Termina em">
+                  <input
+                    className={fieldClass}
+                    type="date"
+                    value={campaign.ends_on ?? ""}
+                    onChange={(event) =>
+                      patchCampaign(campaign.id, { ends_on: event.target.value || null })
+                    }
+                  />
+                </Field>
+                <button
+                  type="button"
+                  className="text-left text-sm text-rose-700 md:col-span-2"
+                  onClick={() =>
+                    setCampaigns((rows) => rows.filter((row) => row.id !== campaign.id))
+                  }
+                >
+                  Tirar campanha
+                </button>
+              </div>
+            </div>
+          ))}
+          <button
+            type="button"
+            className="btn-outline-gold px-4 py-2"
+            onClick={() => setCampaigns((rows) => [...rows, emptyCampaign()])}
+          >
+            Nova campanha
+          </button>
         </section>
         <section className="space-y-4 rounded-lg border border-gold/20 p-5">
           <div>

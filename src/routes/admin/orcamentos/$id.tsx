@@ -23,6 +23,7 @@ import {
   quoteTotals,
   quoteWhatsAppCaption,
   quoteWhatsAppUrl,
+  usableQuoteItems,
   type QuoteItemInput,
   type QuoteSendChannel,
 } from "@/lib/admin/quote";
@@ -93,21 +94,29 @@ function Orcamento() {
   const [orderId, setOrderId] = useState(quote?.order_id ?? null);
   const [paymentUrl, setPaymentUrl] = useState<string | null>(null);
   const [pick, setPick] = useState("");
+  const [customName, setCustomName] = useState("");
+  const [customQty, setCustomQty] = useState(1);
+  const [customPrice, setCustomPrice] = useState(0);
   const [cepStatus, setCepStatus] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   const printRef = useRef<HTMLElement>(null);
   const locked = status === "convertido" || status === "recusado";
+  const itemsReady = useMemo(() => {
+    const name = customName.trim();
+    const extra = name ? [{ product_id: "", name, unit_price: customPrice, qty: customQty }] : [];
+    return usableQuoteItems([...(form?.items ?? []), ...extra]);
+  }, [form?.items, customName, customPrice, customQty]);
   const totals = useMemo(
-    () => quoteTotals(form?.items ?? [], form?.shipping_cost ?? 0, form?.discount ?? 0),
-    [form?.items, form?.shipping_cost, form?.discount],
+    () => quoteTotals(itemsReady, form?.shipping_cost ?? 0, form?.discount ?? 0),
+    [itemsReady, form?.shipping_cost, form?.discount],
   );
   const carrier = carrierIdOf(form?.shipping_carrier ?? null);
   const shippingOptions =
     form?.state.length === 2
       ? SHIPPING_CARRIERS.map((item) => shippingForCarrier(item.id, form.state, totals.subtotal))
       : [];
-  const gaps = quoteStockGaps(form?.items ?? [], products);
+  const gaps = quoteStockGaps(itemsReady, products);
 
   if (!quote || !form) {
     return (
@@ -140,7 +149,7 @@ function Orcamento() {
             created_at: quote.created_at,
             subtotal: totals.subtotal,
             total: totals.total,
-            items: form.items,
+            items: itemsReady,
           }}
           products={products}
         />
@@ -152,7 +161,25 @@ function Orcamento() {
 
   const persist = () =>
     saveQuote({
-      data: { ...form, items: form.items.filter((item) => item.product_id && item.qty > 0) },
+      data: { ...form, items: itemsReady },
+    }).then((result) => {
+      if (customName.trim()) {
+        patch({
+          items: [
+            ...form.items,
+            {
+              product_id: "",
+              name: customName.trim(),
+              unit_price: customPrice,
+              qty: customQty,
+            },
+          ],
+        });
+        setCustomName("");
+        setCustomQty(1);
+        setCustomPrice(0);
+      }
+      return result;
     });
 
   const printQuote = {
@@ -161,7 +188,7 @@ function Orcamento() {
     created_at: quote.created_at,
     subtotal: totals.subtotal,
     total: totals.total,
-    items: form.items,
+    items: itemsReady,
   };
 
   const act = async (next: Quote["status"], channel?: QuoteSendChannel) => {
@@ -170,7 +197,7 @@ function Orcamento() {
     try {
       let whatsappMode: "shared" | "downloaded" | null = null;
       if (next === "enviado") {
-        const items = form.items.filter((item) => item.product_id && item.qty > 0);
+        const items = itemsReady;
         if (!form.company_name.trim() || items.length === 0) {
           setMessage("Preencha empresa e ao menos um item antes de enviar.");
           return;
@@ -443,13 +470,61 @@ function Orcamento() {
                 </button>
               </div>
             )}
+            {!locked && (
+              <div className="mb-4 grid gap-2 rounded-lg border border-gold/20 p-3 md:grid-cols-[1fr_6rem_7rem_auto]">
+                <Field label="Item avulso (sem cadastro)">
+                  <input
+                    className={fieldClass}
+                    placeholder="Velvet natalina, kit personalizado…"
+                    value={customName}
+                    onChange={(event) => setCustomName(event.target.value)}
+                  />
+                </Field>
+                <Field label="Qtd">
+                  <input
+                    className={fieldClass}
+                    type="number"
+                    min={1}
+                    value={customQty}
+                    onChange={(event) => setCustomQty(Math.max(1, Number(event.target.value) || 1))}
+                  />
+                </Field>
+                <Field label="Preço">
+                  <MoneyInput value={customPrice} onChange={(next) => setCustomPrice(next ?? 0)} />
+                </Field>
+                <button
+                  type="button"
+                  className="btn-outline-gold self-end px-4 py-2"
+                  onClick={() => {
+                    const name = customName.trim();
+                    if (!name) return;
+                    patch({
+                      items: [
+                        ...form.items,
+                        { product_id: "", name, unit_price: customPrice, qty: customQty },
+                      ],
+                    });
+                    setCustomName("");
+                    setCustomQty(1);
+                    setCustomPrice(0);
+                  }}
+                >
+                  Incluir
+                </button>
+              </div>
+            )}
             <ul className="space-y-3">
               {form.items.map((item, index) => (
                 <li
-                  key={`${item.product_id}-${index}`}
+                  key={`${item.product_id || "avulso"}-${item.name}-${index}`}
                   className="grid items-end gap-2 rounded-lg border border-gold/20 p-3 md:grid-cols-[1fr_6rem_7rem_auto]"
                 >
-                  <p className="text-sm">{item.name}</p>
+                  <div>
+                    <p className="text-sm">{item.name}</p>
+                    {!item.product_id ? (
+                      <p className="text-xs text-muted-foreground">Avulso · não vai à vitrine</p>
+                    ) : null}
+                  </div>
                   <Field label="Qtd">
                     <input
                       className={fieldClass}
@@ -490,9 +565,10 @@ function Orcamento() {
                 </li>
               ))}
             </ul>
-            {form.items.length === 0 && (
+            {form.items.length === 0 && !customName.trim() && (
               <p className="text-sm text-muted-foreground">
-                Inclua produtos do catálogo. O preço pode ser especial para a empresa.
+                Inclua do catálogo ou um item avulso (nome, quantidade e preço). O preço pode ser
+                especial.
               </p>
             )}
           </section>

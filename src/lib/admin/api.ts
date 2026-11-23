@@ -27,6 +27,7 @@ import {
   convertQuoteError,
   quoteStockGaps,
   quoteTotals,
+  usableQuoteItems,
   type QuoteItemInput,
   type QuoteSendChannel,
 } from "@/lib/admin/quote";
@@ -34,6 +35,7 @@ import { sendOrderReceived, sendQuoteSent } from "@/lib/email";
 import { createCheckoutPreference } from "@/lib/mercadopago";
 import { notifyOrderUpdated } from "@/lib/orders";
 import { digitsOnly, isValidEmail, toWhatsAppPhone } from "@/lib/brazil";
+import { parseCampaigns, type CampaignSlide } from "@/lib/campaigns";
 import { company as fallbackCompany } from "@/lib/site";
 
 const productSelect =
@@ -684,6 +686,7 @@ export const loadAdminConfig = createServerFn({ method: "GET" }).handler(async (
       title: "A arte de perfumar momentos",
       subtitle: "Velas de perfumaria artesanal, envoltas em ouro e afeto.",
     }) as { title: string; subtitle: string },
+    campaigns: parseCampaigns(map.get("campaigns")),
     rates: (rates ?? []) as ShippingRate[],
     mercadoPago: await loadMercadoPagoStatus(supabase),
   };
@@ -709,6 +712,7 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
       freeShippingFrom: number;
       mpFeePercent: number;
       hero: { title: string; subtitle: string };
+      campaigns: CampaignSlide[];
       rates: ShippingRate[];
       mercadoPago: {
         mode: "test" | "prod";
@@ -725,6 +729,7 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
       { key: "free_shipping_from", value: data.freeShippingFrom },
       { key: "mp_fee_percent", value: data.mpFeePercent },
       { key: "hero", value: data.hero },
+      { key: "campaigns", value: parseCampaigns(data.campaigns) },
     ]);
     if (error) throw new Error(error.message);
     const secrets: { key: string; value: string; updated_at: string }[] = [
@@ -925,13 +930,7 @@ export const saveQuote = createServerFn({ method: "POST" })
     if (current.status === "convertido" || current.status === "recusado") {
       throw new Error("Este orçamento não pode mais ser editado.");
     }
-    const items = data.items
-      .filter((item) => item.product_id && item.qty > 0)
-      .map((item) => ({
-        ...item,
-        qty: Math.max(1, Math.round(item.qty)),
-        unit_price: Math.max(0, Math.round(item.unit_price)),
-      }));
+    const items = usableQuoteItems(data.items);
     const totals = quoteTotals(items, data.shipping_cost, data.discount);
     const { error } = await supabase
       .from("quotes")

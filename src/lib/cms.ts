@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { benefits as fallbackBenefits, testimonials as fallbackTestimonials } from "@/data/mock";
 import { pages } from "@/lib/content-pages";
+import { parseCampaigns, type CampaignSlide } from "@/lib/campaigns";
 import { company as fallbackCompany } from "@/lib/site";
 import { FREE_SHIPPING_FROM } from "@/lib/shipping";
 import type { CompanySettings, SiteContent, Testimonial } from "@/lib/admin/types";
@@ -13,6 +14,7 @@ export type StorefrontContent = {
   freeShippingFrom: number;
   mpFeePercent: number;
   hero: { title: string; subtitle: string };
+  campaigns: CampaignSlide[];
   benefits: Array<{ title: string; text: string; icon: string }>;
   kits: { title: string; description: string; body: string };
   testimonials: Array<{ name: string; city: string; text: string }>;
@@ -23,9 +25,17 @@ export const fallbackStorefront: StorefrontContent = {
   announcement: "Frete grátis acima de R$ 299 • Parcele em até 6x",
   freeShippingFrom: FREE_SHIPPING_FROM,
   mpFeePercent: 4,
-  hero: { title: "A arte de perfumar momentos", subtitle: "Velas de perfumaria artesanal, envoltas em ouro e afeto." },
+  hero: {
+    title: "A arte de perfumar momentos",
+    subtitle: "Velas de perfumaria artesanal, envoltas em ouro e afeto.",
+  },
+  campaigns: [],
   benefits: [...fallbackBenefits],
-  kits: { title: "Kits presente", description: "Presentes que ficam na memória", body: "Caixas rígidas com acabamento dourado, cartão escrito à mão e embalagem perfumada." },
+  kits: {
+    title: "Kits presente",
+    description: "Presentes que ficam na memória",
+    body: "Caixas rígidas com acabamento dourado, cartão escrito à mão e embalagem perfumada.",
+  },
   testimonials: [...fallbackTestimonials],
 };
 
@@ -35,7 +45,9 @@ const defaultHero = {
 };
 
 function asObject(value: unknown) {
-  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
+  return value && typeof value === "object" && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : {};
 }
 
 function asString(value: unknown, fallback = "") {
@@ -47,7 +59,8 @@ function asNumber(value: unknown, fallback: number) {
 }
 
 function asStringList(value: unknown, fallback: readonly string[]) {
-  if (Array.isArray(value) && value.every((item) => typeof item === "string")) return value as string[];
+  if (Array.isArray(value) && value.every((item) => typeof item === "string"))
+    return value as string[];
   return [...fallback];
 }
 
@@ -66,7 +79,10 @@ async function loadSettings() {
   const supabase = createServerSupabase();
   const [{ data: settings }, { data: contents }, { data: testimonials }] = await Promise.all([
     supabase.from("site_settings").select("key, value"),
-    supabase.from("site_content").select("id, title, description, body").in("id", ["benefits", "kits"]),
+    supabase
+      .from("site_content")
+      .select("id, title, description, body")
+      .in("id", ["benefits", "kits"]),
     supabase.from("testimonials").select("name, city, text").eq("active", true).order("sort_order"),
   ]);
 
@@ -101,17 +117,23 @@ async function loadSettings() {
       })
     : [...fallbackBenefits];
 
-  const kitBody = asStringList(kitsRaw?.body, ["Caixas rígidas com acabamento dourado, cartão escrito à mão e embalagem perfumada."]);
+  const kitBody = asStringList(kitsRaw?.body, [
+    "Caixas rígidas com acabamento dourado, cartão escrito à mão e embalagem perfumada.",
+  ]);
 
   return {
     company,
-    announcement: asString(map.get("announcement"), "Frete grátis acima de R$ 299 • Parcele em até 6x"),
+    announcement: asString(
+      map.get("announcement"),
+      "Frete grátis acima de R$ 299 • Parcele em até 6x",
+    ),
     freeShippingFrom: asNumber(map.get("free_shipping_from"), FREE_SHIPPING_FROM),
     mpFeePercent: asNumber(map.get("mp_fee_percent"), 4),
     hero: {
       title: asString(heroRaw["title"], defaultHero.title),
       subtitle: asString(heroRaw["subtitle"], defaultHero.subtitle),
     },
+    campaigns: parseCampaigns(map.get("campaigns")),
     benefits: benefits.length ? benefits : [...fallbackBenefits],
     kits: {
       title: kitsRaw?.title || "Kits presente",
@@ -138,7 +160,11 @@ export const fetchContentPage = createServerFn({ method: "GET" })
     try {
       const { createServerSupabase } = await import("@/lib/supabase/server");
       const supabase = createServerSupabase();
-      const { data } = await supabase.from("site_content").select("id, title, description, body").eq("id", id).maybeSingle();
+      const { data } = await supabase
+        .from("site_content")
+        .select("id, title, description, body")
+        .eq("id", id)
+        .maybeSingle();
       return resolveContentPage(id, (data as SiteContent | null) ?? null);
     } catch {
       return resolveContentPage(id, null);

@@ -13,11 +13,22 @@ export const quoteStatusLabel: Record<QuoteStatus, string> = {
 };
 
 export type QuoteItemInput = {
-  product_id: string;
+  product_id?: string | null;
   name: string;
   unit_price: number;
   qty: number;
 };
+
+export function usableQuoteItems(items: QuoteItemInput[]) {
+  return items
+    .filter((item) => item.name.trim() && item.qty > 0)
+    .map((item) => ({
+      product_id: item.product_id?.trim() || null,
+      name: item.name.trim(),
+      unit_price: Math.max(0, Math.round(item.unit_price)),
+      qty: Math.max(1, Math.round(item.qty)),
+    }));
+}
 
 export function quoteTotals(
   items: Array<{ unit_price: number; qty: number }>,
@@ -53,6 +64,8 @@ export function convertQuoteError(raw: string) {
   if (raw.includes("só orçamento")) return "Envie o orçamento antes de gerar o pedido.";
   if (raw.includes("sem estoque"))
     return "Estoque insuficiente. Produza o lote e tente de novo, ou gere o pedido como encomenda.";
+  if (raw.includes("item sem produto"))
+    return "Este orçamento tem item avulso. Atualize o banco (migração de itens avulsos) e gere o pedido de novo.";
   return raw;
 }
 
