@@ -81,11 +81,16 @@ export async function createCheckoutPreference(input: {
   accessToken?: string | null;
 }) {
   const token = await mpAccessToken();
-  if (!token) return null;
+  if (!token) {
+    console.error("Mercado Pago preference error: access token ausente");
+    return null;
+  }
   const origin = siteUrl();
   const orderPath = input.accessToken
     ? `${origin}/pedido/${input.orderId}?token=${input.accessToken}`
     : `${origin}/pedido/${input.orderId}`;
+  // auto_return só com back_urls HTTPS públicas — localhost o MP rejeita.
+  const publicOrigin = /^https:\/\//i.test(origin) && !/localhost|127\.0\.0\.1/i.test(origin);
   const payer = input.payerEmail
     ? {
         email: input.payerEmail,
@@ -104,15 +109,19 @@ export async function createCheckoutPreference(input: {
     },
     body: JSON.stringify({
       external_reference: input.orderId,
-      auto_return: "approved",
+      ...(publicOrigin
+        ? {
+            auto_return: "approved",
+            notification_url: `${origin}/api/mercadopago/webhook`,
+            back_urls: {
+              success: orderPath,
+              pending: orderPath,
+              failure: orderPath,
+            },
+          }
+        : {}),
       binary_mode: false,
       statement_descriptor: "JS AROMAS",
-      notification_url: `${origin}/api/mercadopago/webhook`,
-      back_urls: {
-        success: orderPath,
-        pending: orderPath,
-        failure: orderPath,
-      },
       payer,
       items: input.items.map((item) => ({
         title: item.title,
@@ -127,7 +136,11 @@ export async function createCheckoutPreference(input: {
     }),
   });
   if (!response.ok) {
-    console.error("Mercado Pago preference error", await response.text());
+    console.error(
+      "Mercado Pago preference error",
+      { origin, publicOrigin },
+      await response.text(),
+    );
     return null;
   }
   const data = (await response.json()) as {
@@ -135,9 +148,14 @@ export async function createCheckoutPreference(input: {
     init_point?: string;
     sandbox_init_point?: string;
   };
+  const secrets = await loadPaymentSecrets();
+  const testMode = secrets.get("mp_mode") === "test";
+  const checkoutUrl = testMode
+    ? (data.sandbox_init_point ?? data.init_point ?? null)
+    : (data.init_point ?? data.sandbox_init_point ?? null);
   return {
     preferenceId: data.id ?? null,
-    checkoutUrl: data.init_point ?? data.sandbox_init_point ?? null,
+    checkoutUrl,
   };
 }
 

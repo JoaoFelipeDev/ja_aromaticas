@@ -27,6 +27,10 @@ export function siteUrl() {
   if (typeof process !== "undefined") {
     const fromProcess = process.env["VITE_SITE_URL"] ?? process.env["SITE_URL"];
     if (fromProcess) return fromProcess.replace(/\/$/, "");
+    // Na Vercel, sem VITE_SITE_URL, usa o host do deploy (HTTPS).
+    // localhost nas back_urls quebra a preferência do Mercado Pago.
+    const vercel = process.env["VERCEL_URL"]?.trim();
+    if (vercel) return `https://${vercel.replace(/^https?:\/\//, "").replace(/\/$/, "")}`;
   }
   return "http://localhost:8080";
 }
