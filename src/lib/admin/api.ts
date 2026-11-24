@@ -36,6 +36,7 @@ import { createCheckoutPreference } from "@/lib/mercadopago";
 import { notifyOrderUpdated } from "@/lib/orders";
 import { digitsOnly, isValidEmail, toWhatsAppPhone } from "@/lib/brazil";
 import { parseCampaigns, type CampaignSlide } from "@/lib/campaigns";
+import { isManualPaymentMethod } from "@/lib/admin/manual-payment";
 import { company as fallbackCompany } from "@/lib/site";
 
 const productSelect =
@@ -538,12 +539,15 @@ export const loadAdminOrder = createServerFn({ method: "GET" })
   });
 
 export const updateOrderStatus = createServerFn({ method: "POST" })
-  .validator((input: { id: string; status: string; tracking_code?: string }) => input)
+  .validator(
+    (input: { id: string; status: string; tracking_code?: string; payment_method?: string }) =>
+      input,
+  )
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
     const { data: current, error: currentError } = await supabase
       .from("orders")
-      .select("status")
+      .select("status, payment_method")
       .eq("id", data.id)
       .single();
     if (currentError || !current)
@@ -552,6 +556,12 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
     if (data.status === "enviado") {
       if (!data.tracking_code?.trim()) throw new Error("Informe o código de rastreio.");
       patch["tracking_code"] = data.tracking_code.trim();
+    }
+    if (data.status === "pago" && !current.payment_method) {
+      if (!data.payment_method || !isManualPaymentMethod(data.payment_method)) {
+        throw new Error("Escolha onde caiu o pagamento (Caixa ou Banco) antes de marcar pago.");
+      }
+      patch["payment_method"] = data.payment_method;
     }
     const { error } = await supabase.from("orders").update(patch).eq("id", data.id);
     if (error) throw new Error(error.message);
@@ -888,15 +898,26 @@ export const loadQuote = createServerFn({ method: "GET" })
   .validator((id: string) => id)
   .handler(async ({ data: id }) => {
     const { supabase } = await requireAdmin();
-    const [{ data, error }, { data: products, error: productError }] = await Promise.all([
+    const [
+      { data, error },
+      { data: products, error: productError },
+      { data: supplies, error: supplyError },
+      { data: units, error: unitError },
+    ] = await Promise.all([
       supabase.from("quotes").select(quoteSelect).eq("id", id).maybeSingle(),
       supabase.from("products").select(productSelect).order("sort_order"),
+      supabase.from("supplies").select("*").order("name"),
+      supabase.from("supply_units").select("*").order("sort_order").order("code"),
     ]);
     if (error) throw new Error(error.message);
     if (productError) throw new Error(productError.message);
+    if (supplyError) throw new Error(supplyError.message);
+    if (unitError) throw new Error(unitError.message);
     return {
       quote: data ? { ...(data as Quote), quote_items: (data as Quote).quote_items ?? [] } : null,
       products: (products ?? []) as AdminProduct[],
+      supplies: (supplies ?? []) as Supply[],
+      units: (units ?? []) as SupplyUnit[],
     };
   });
 

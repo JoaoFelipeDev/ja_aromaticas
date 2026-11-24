@@ -68,7 +68,9 @@ Status: `aguardando_pagamento` → `pago` → `em_separacao` → `enviado` → `
 
 ## Orçamentos B2B
 
-Empresa, visita ou venda off-line (velvet natalina, personalizado): abra **Orçamentos**, monte os itens com preço especial e envie. Pode pegar do catálogo ou **item avulso** (nome, quantidade e preço, sem cadastrar na vitrine). **PDF no WhatsApp** abre o Share com o arquivo; escolha WhatsApp para enviar. Se aceitarem, **Gerar pedido e pagamento**. O pedido aparece em Pedidos com link do Mercado Pago. Se o estoque não cobrir a quantidade (encomenda de 100, 1000…), o pedido sai mesmo assim: reserva o que houver e avisa o restante a produzir. Item avulso não baixa estoque. CPF ou CNPJ e endereço são obrigatórios para converter. Sem `RESEND_API_KEY`, use WhatsApp ou PDF.
+Empresa, visita ou venda off-line (velvet natalina, personalizado): abra **Orçamentos**, monte os itens com preço especial e envie. Pode pegar do catálogo, usar **item avulso** (nome, quantidade e preço, sem cadastrar na vitrine) ou **montar com insumos**: escolhe vidro, cera (em gramas), essência, pavio, enfeite — cada um com o custo já cadastrado em Insumos —, soma tudo e aplica uma margem de lucro para sair o preço final, sem precisar criar produto novo. **PDF no WhatsApp** abre o Share com o arquivo; escolha WhatsApp para enviar. Se aceitarem, **Gerar pedido e pagamento**. O pedido aparece em Pedidos com link do Mercado Pago. Se o estoque não cobrir a quantidade (encomenda de 100, 1000…), o pedido sai mesmo assim: reserva o que houver e avisa o restante a produzir. Item avulso e item montado com insumos não baixam estoque. CPF ou CNPJ e endereço são obrigatórios para converter. Sem `RESEND_API_KEY`, use WhatsApp ou PDF.
+
+Pedido pago fora do site (Pix direto, dinheiro na entrega): ao marcar **Pago** em Pedidos, escolha **Dinheiro**, **Pix (direto)** ou **Transferência bancária** — cai em Caixa ou Banco no financeiro, em vez de aparecer como Mercado Pago.
 
 ## Pagamento
 

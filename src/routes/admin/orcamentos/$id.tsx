@@ -27,6 +27,7 @@ import {
   type QuoteItemInput,
   type QuoteSendChannel,
 } from "@/lib/admin/quote";
+import { composerPrice, composerTotalCost, type ComposerLine } from "@/lib/admin/quote-composer";
 import type { Quote } from "@/lib/admin/types";
 import { formatBRL } from "@/data/mock";
 import { digitsOnly, formatCep, formatCpfCnpj, formatPhone, isValidEmail } from "@/lib/brazil";
@@ -86,7 +87,7 @@ function carrierIdOf(value: string | null): CarrierId | "" {
 }
 
 function Orcamento() {
-  const { quote, products } = Route.useLoaderData();
+  const { quote, products, supplies, units } = Route.useLoaderData();
   const { imprimir } = Route.useSearch();
   const router = useRouter();
   const [form, setForm] = useState<QuoteInput | null>(quote ? toInput(quote) : null);
@@ -97,6 +98,19 @@ function Orcamento() {
   const [customName, setCustomName] = useState("");
   const [customQty, setCustomQty] = useState(1);
   const [customPrice, setCustomPrice] = useState(0);
+  const [composerName, setComposerName] = useState("");
+  const [composerLines, setComposerLines] = useState<ComposerLine[]>([]);
+  const [composerSupply, setComposerSupply] = useState(supplies[0]?.id ?? "");
+  const [composerQty, setComposerQty] = useState(1);
+  const [composerMargin, setComposerMargin] = useState(40);
+  const composerCost = useMemo(
+    () => composerTotalCost(composerLines, supplies),
+    [composerLines, supplies],
+  );
+  const composerFinalPrice = useMemo(
+    () => composerPrice(composerCost, composerMargin),
+    [composerCost, composerMargin],
+  );
   const [cepStatus, setCepStatus] = useState<string | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -511,6 +525,124 @@ function Orcamento() {
                 >
                   Incluir
                 </button>
+              </div>
+            )}
+            {!locked && supplies.length > 0 && (
+              <div className="mb-4 space-y-3 rounded-lg border border-gold/20 p-3">
+                <Field label="Montar com insumos (sem cadastrar produto)">
+                  <input
+                    className={fieldClass}
+                    placeholder="Vela personalizada de Natal"
+                    value={composerName}
+                    onChange={(event) => setComposerName(event.target.value)}
+                  />
+                </Field>
+                <div className="grid gap-2 md:grid-cols-[1fr_6rem_auto]">
+                  <select
+                    className={fieldClass}
+                    value={composerSupply}
+                    onChange={(event) => setComposerSupply(event.target.value)}
+                  >
+                    {supplies.map((supply) => (
+                      <option key={supply.id} value={supply.id}>
+                        {supply.name} · {formatBRL(supply.unit_cost)}/{supply.unit_type}
+                      </option>
+                    ))}
+                  </select>
+                  <input
+                    className={fieldClass}
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    value={composerQty}
+                    onChange={(event) =>
+                      setComposerQty(Math.max(0, Number(event.target.value) || 0))
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="btn-outline-gold px-4 py-2"
+                    onClick={() => {
+                      if (!composerSupply || composerQty <= 0) return;
+                      setComposerLines((lines) => [
+                        ...lines,
+                        { supply_id: composerSupply, quantity_used: composerQty },
+                      ]);
+                      setComposerQty(1);
+                    }}
+                  >
+                    Adicionar insumo
+                  </button>
+                </div>
+                {composerLines.length > 0 && (
+                  <ul className="space-y-1 text-sm">
+                    {composerLines.map((line, index) => {
+                      const supply = supplies.find((item) => item.id === line.supply_id);
+                      const unit = units.find((item) => item.code === supply?.unit_type);
+                      return (
+                        <li
+                          key={`${line.supply_id}-${index}`}
+                          className="flex items-center justify-between gap-3"
+                        >
+                          <span>
+                            {line.quantity_used} {unit?.code ?? supply?.unit_type} de{" "}
+                            {supply?.name ?? "insumo"}
+                          </span>
+                          <span className="flex items-center gap-3">
+                            {formatBRL((supply?.unit_cost ?? 0) * line.quantity_used)}
+                            <button
+                              type="button"
+                              className="text-xs text-rose-700"
+                              onClick={() =>
+                                setComposerLines((lines) => lines.filter((_, i) => i !== index))
+                              }
+                            >
+                              Tirar
+                            </button>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+                <div className="flex flex-wrap items-end gap-4">
+                  <Field label="Margem de lucro (%)">
+                    <input
+                      className={`${fieldClass} w-28`}
+                      type="number"
+                      min={0}
+                      step="1"
+                      value={composerMargin}
+                      onChange={(event) =>
+                        setComposerMargin(Math.max(0, Number(event.target.value) || 0))
+                      }
+                    />
+                  </Field>
+                  <p className="text-sm text-muted-foreground">
+                    Custo {formatBRL(composerCost)} · Preço sugerido{" "}
+                    <strong className="text-foreground">{formatBRL(composerFinalPrice)}</strong>
+                  </p>
+                  <button
+                    type="button"
+                    className="btn-gold ml-auto px-4 py-2"
+                    disabled={!composerName.trim() || composerLines.length === 0}
+                    onClick={() => {
+                      const name = composerName.trim();
+                      if (!name || composerLines.length === 0) return;
+                      patch({
+                        items: [
+                          ...form.items,
+                          { product_id: "", name, unit_price: composerFinalPrice, qty: 1 },
+                        ],
+                      });
+                      setComposerName("");
+                      setComposerLines([]);
+                      setComposerMargin(40);
+                    }}
+                  >
+                    Incluir no orçamento
+                  </button>
+                </div>
               </div>
             )}
             <ul className="space-y-3">
