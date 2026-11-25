@@ -1,27 +1,40 @@
 import { expect, test } from "@playwright/test";
 import { addFirstAvailableProduct, goToCheckout, TEST_BUYER } from "./helpers/shop";
 
-test("checkout cotação Melhor Envio ou fallback da tabela", async ({ page }) => {
+async function quoteForCep(page: import("@playwright/test").Page, cep: string) {
+  await page.getByRole("textbox", { name: /^cep$/i }).fill(cep);
+  const shipping = page.getByRole("group", { name: /transportadora/i });
+  await expect(shipping).toBeVisible({ timeout: 30_000 });
+  await expect(shipping.getByText(/cotação Melhor Envio|tabela da loja/i)).toBeVisible({
+    timeout: 20_000,
+  });
+  const text = await shipping.innerText();
+  const count = await shipping.getByRole("radio").count();
+  return { text, count, fromMe: /Melhor Envio/i.test(text) };
+}
+
+test("checkout mostra cotação Melhor Envio ao vivo (CEP SP)", async ({ page }) => {
   await addFirstAvailableProduct(page);
   await goToCheckout(page);
 
-  await page.getByRole("textbox", { name: /^cep$/i }).fill(TEST_BUYER.zip);
+  const quote = await quoteForCep(page, TEST_BUYER.zip);
+  console.log(`SP frete_source=${quote.fromMe ? "melhor_envio" : "table"} options=${quote.count}`);
+  console.log(quote.text.slice(0, 500));
 
-  const shipping = page.getByRole("group", { name: /transportadora/i });
-  await expect(shipping).toBeVisible({ timeout: 30_000 });
+  expect(quote.fromMe).toBe(true);
+  expect(quote.count).toBeGreaterThanOrEqual(2);
+  expect(quote.text).toMatch(/Correios|Jadlog|Loggi|LATAM|Azul|Total Express/i);
+});
 
-  const label = shipping.locator("legend, p, span, div").filter({ hasText: /cotação Melhor Envio|tabela da loja/i });
-  await expect(label.first()).toBeVisible({ timeout: 20_000 });
+test("checkout recota ao trocar CEP (SP → RS)", async ({ page }) => {
+  await addFirstAvailableProduct(page);
+  await goToCheckout(page);
 
-  const sourceText = await shipping.innerText();
-  const options = shipping.getByRole("radio");
-  await expect(options.first()).toBeVisible();
-  const count = await options.count();
-  expect(count).toBeGreaterThan(0);
+  const sp = await quoteForCep(page, "01310-100");
+  expect(sp.fromMe).toBe(true);
 
-  // Loga no report o que a loja usou (ME ao vivo vs tabela).
-  console.log(`frete_source=${/Melhor Envio/i.test(sourceText) ? "melhor_envio" : "table"} options=${count}`);
-  console.log(sourceText.slice(0, 400));
-
-  expect(/Melhor Envio|tabela da loja/i.test(sourceText)).toBeTruthy();
+  const rs = await quoteForCep(page, "95190-000");
+  console.log(`RS frete_source=${rs.fromMe ? "melhor_envio" : "table"} options=${rs.count}`);
+  expect(rs.fromMe).toBe(true);
+  expect(rs.count).toBeGreaterThan(0);
 });
