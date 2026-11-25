@@ -94,9 +94,9 @@ Uma conta, um token, várias transportadoras no checkout. Em **`/admin/config` �
 2. **Gerar novo token** → concorde → nomeie (ex.: JS Aromas) → **Selecionar todos** → Gerar token → **Copiar token** (só aparece uma vez).
 3. Cole em `/admin/config` → Frete (Melhor Envio). Em produção use o token da conta normal; para testes da API, o sandbox do Melhor Envio (se tiver) vai no campo Sandbox. Escolha Sandbox ou Produção — só um vale por vez.
 4. CEP de origem: o cadastrado em Empresa (Config).
-5. Sem token (ou se a API falhar), o checkout cai num frete interno por UF (PAC/SEDEX/Jadlog) — sem edição no painel.
+5. O checkout da loja usa **somente** Melhor Envio. Sem token ou se a API falhar, não há frete na tela até voltar a cotação.
 
-Cotação ao vivo no checkout via `POST /api/v2/me/shipment/calculate`. Etiquetas/compra de frete no Melhor Envio vêm depois; por enquanto só cotação e valor no pedido.
+Cotação ao vivo via `POST /api/v2/me/shipment/calculate`. Etiquetas/compra de frete no Melhor Envio vêm depois; por enquanto só cotação e valor no pedido.
 
 ### Testes Playwright (compra)
 

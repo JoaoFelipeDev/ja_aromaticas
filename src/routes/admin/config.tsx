@@ -398,8 +398,8 @@ function Config() {
           <div>
             <h2 className="font-serif text-2xl">Frete (Melhor Envio)</h2>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Uma conta, um token, várias transportadoras (Correios, Jadlog…). No Melhor Envio:
-              Integrações → Permissões de Acesso → Gerar novo token. Cole aqui (produção).
+              Frete da loja só pelo Melhor Envio. No Melhor Envio: Integrações → Permissões de
+              Acesso → Gerar novo token. Cole aqui (produção).
             </p>
           </div>
           <div className="flex flex-wrap gap-2">

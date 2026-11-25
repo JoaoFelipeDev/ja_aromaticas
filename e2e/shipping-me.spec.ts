@@ -5,7 +5,7 @@ async function quoteForCep(page: import("@playwright/test").Page, cep: string) {
   await page.getByRole("textbox", { name: /^cep$/i }).fill(cep);
   const shipping = page.getByRole("group", { name: /transportadora/i });
   await expect(shipping).toBeVisible({ timeout: 30_000 });
-  await expect(shipping.getByText(/cotação Melhor Envio|tabela da loja/i)).toBeVisible({
+  await expect(shipping.getByText(/cotação Melhor Envio/i)).toBeVisible({
     timeout: 20_000,
   });
   const text = await shipping.innerText();

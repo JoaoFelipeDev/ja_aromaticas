@@ -1,12 +1,6 @@
 import { createAdminSupabase } from "@/lib/supabase/admin";
 import { company as fallbackCompany } from "@/lib/site";
-import {
-  FREE_SHIPPING_FROM,
-  shippingForCarrier,
-  SHIPPING_CARRIERS,
-  type CarrierQuote,
-  type ShippingOptionId,
-} from "@/lib/shipping";
+import { FREE_SHIPPING_FROM, type CarrierQuote, type ShippingOptionId } from "@/lib/shipping";
 import { digitsOnly } from "@/lib/brazil";
 
 export type MeMode = "sandbox" | "prod";
@@ -235,7 +229,7 @@ export async function resolveOriginCep() {
   return digitsOnly(company.originCep || fallbackCompany.originCep) || fallbackCompany.originCep;
 }
 
-/** Cotação para o checkout: Melhor Envio se configurado, senão tabela local. */
+/** Cotação do checkout: só Melhor Envio. */
 export async function quoteCheckoutShipping(input: {
   toCep: string;
   products: MeProductInput[];
@@ -251,23 +245,10 @@ export async function quoteCheckoutShipping(input: {
     subtotal: input.subtotal,
     freeFrom,
   });
-  if (live?.length) {
-    return { source: "melhor_envio" as const, quotes: live };
-  }
-  // CEP ainda não completo → sem opções; UF vem do ViaCEP no cliente.
   return {
-    source: "table" as const,
-    quotes: [] as CarrierQuote[],
+    source: "melhor_envio" as const,
+    quotes: live ?? [],
   };
-}
-
-export function tableQuotesForState(
-  state: string,
-  subtotal: number,
-  freeFrom = FREE_SHIPPING_FROM,
-): CarrierQuote[] {
-  if (state.trim().length !== 2) return [];
-  return SHIPPING_CARRIERS.map((item) => shippingForCarrier(item.id, state, subtotal, freeFrom));
 }
 
 export function parseMeServiceId(carrier: string | null | undefined) {

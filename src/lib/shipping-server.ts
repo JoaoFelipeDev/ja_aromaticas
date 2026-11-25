@@ -5,9 +5,8 @@ import {
   parseMeServiceId,
   quoteCheckoutShipping,
   resolveOriginCep,
-  tableQuotesForState,
 } from "@/lib/melhor-envio";
-import { FREE_SHIPPING_FROM, isCarrierId, shippingForCarrier, type CarrierQuote } from "@/lib/shipping";
+import { FREE_SHIPPING_FROM, type CarrierQuote } from "@/lib/shipping";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 export const quoteShipping = createServerFn({ method: "POST" })
@@ -23,25 +22,18 @@ export const quoteShipping = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const zip = digitsOnly(data.zip);
     const freeFrom = data.freeFrom ?? FREE_SHIPPING_FROM;
-    if (zip.length === 8 && data.products.length) {
-      const live = await quoteCheckoutShipping({
-        toCep: zip,
-        products: data.products,
-        subtotal: data.subtotal,
-        freeFrom,
-      });
-      if (live.source === "melhor_envio" && live.quotes.length) {
-        return live;
-      }
+    if (zip.length !== 8 || !data.products.length) {
+      return { source: "melhor_envio" as const, quotes: [] as CarrierQuote[] };
     }
-    const state = (data.state ?? "").trim().toUpperCase();
-    return {
-      source: "table" as const,
-      quotes: tableQuotesForState(state, data.subtotal, freeFrom),
-    };
+    return quoteCheckoutShipping({
+      toCep: zip,
+      products: data.products,
+      subtotal: data.subtotal,
+      freeFrom,
+    });
   });
 
-/** Recalcula o frete no servidor na hora de gravar o pedido. */
+/** Recalcula o frete no servidor na hora de gravar o pedido (só Melhor Envio). */
 export async function resolveOrderShipping(input: {
   zip: string;
   state: string;
@@ -52,33 +44,28 @@ export async function resolveOrderShipping(input: {
   products: Array<{ id: string; qty: number; price: number; category?: string }>;
 }): Promise<CarrierQuote> {
   const freeFrom = input.freeFrom ?? FREE_SHIPPING_FROM;
-  if (input.freightFree || input.subtotal >= freeFrom) {
-    const base =
-      (input.shippingOptionId && isCarrierId(input.shippingOptionId)
-        ? shippingForCarrier(input.shippingOptionId, input.state, input.subtotal, freeFrom)
-        : shippingForCarrier("pac", input.state, input.subtotal, freeFrom));
-    return { ...base, cost: 0, free: true };
-  }
-
   const meId = parseMeServiceId(input.shippingOptionId ?? "");
-  if (meId) {
-    const fromCep = await resolveOriginCep();
-    const live = await calculateMelhorEnvio({
-      fromCep,
-      toCep: input.zip,
-      products: input.products,
-      subtotal: input.subtotal,
-      freeFrom,
-    });
-    const match = live?.find((item) => item.id === `me-${meId}`);
-    if (match) return match;
+  if (!meId) {
+    throw new Error("Escolha uma transportadora do Melhor Envio.");
   }
 
-  if (input.shippingOptionId && isCarrierId(input.shippingOptionId)) {
-    return shippingForCarrier(input.shippingOptionId, input.state, input.subtotal, freeFrom);
+  const fromCep = await resolveOriginCep();
+  const live = await calculateMelhorEnvio({
+    fromCep,
+    toCep: input.zip,
+    products: input.products,
+    subtotal: input.subtotal,
+    freeFrom,
+  });
+  const match = live?.find((item) => item.id === `me-${meId}`);
+  if (!match) {
+    throw new Error("Cotação de frete indisponível. Atualize o CEP e tente de novo.");
   }
 
-  return shippingForCarrier("pac", input.state, input.subtotal, freeFrom);
+  if (input.freightFree || input.subtotal >= freeFrom) {
+    return { ...match, cost: 0, free: true };
+  }
+  return match;
 }
 
 export async function loadFreeShippingFrom() {

@@ -104,7 +104,7 @@ export const placeOrder = createServerFn({ method: "POST" })
       subtotal: Number(created?.subtotal ?? 0),
       freeFrom,
       freightFree: Boolean(created?.freight_free),
-      shippingOptionId: payload.shipping_carrier ?? "pac",
+      shippingOptionId: payload.shipping_carrier ?? null,
       products: payload.items.map((item) => {
         const product = productMap.get(item.product_id);
         return {

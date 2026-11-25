@@ -38,9 +38,8 @@ function Checkout() {
   const [pending, setPending] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [coupon, setCoupon] = useState<CouponQuote | null>(null);
-  const [carrier, setCarrier] = useState<ShippingOptionId>("pac");
+  const [carrier, setCarrier] = useState<ShippingOptionId>("");
   const [quotes, setQuotes] = useState<CarrierQuote[]>([]);
-  const [quoteSource, setQuoteSource] = useState<"melhor_envio" | "table" | null>(null);
   const [quoting, setQuoting] = useState(false);
   const { freeShippingFrom, company } = useSite();
 
@@ -58,7 +57,7 @@ function Checkout() {
     const cep = digitsOnly(zip);
     if (cep.length !== 8 || !items.length) {
       setQuotes([]);
-      setQuoteSource(null);
+      setCarrier("");
       return;
     }
     let active = true;
@@ -80,13 +79,13 @@ function Checkout() {
       .then((result) => {
         if (!active) return;
         setQuotes(result.quotes);
-        setQuoteSource(result.source);
         if (result.quotes[0]) setCarrier(result.quotes[0].id);
+        else setCarrier("");
       })
       .catch(() => {
         if (!active) return;
         setQuotes([]);
-        setQuoteSource(null);
+        setCarrier("");
       })
       .finally(() => {
         if (active) setQuoting(false);
@@ -133,6 +132,10 @@ function Checkout() {
               setError("Informe um CPF válido.");
               return;
             }
+            if (!quote || !String(quote.id).startsWith("me-")) {
+              setError("Informe o CEP e escolha uma transportadora.");
+              return;
+            }
             setPending(true);
             setError(null);
             void placeOrder({
@@ -149,7 +152,7 @@ function Checkout() {
                 state,
                 zip,
                 items: items.map((item) => ({ product_id: item.product.id, qty: item.qty })),
-                shipping_carrier: String(quote?.id ?? carrier),
+                shipping_carrier: String(quote.id),
                 ...(couponCode.trim() ? { coupon: couponCode } : {}),
               },
             }).then((result) => {
@@ -168,6 +171,8 @@ function Checkout() {
                   ? "Algum item ficou sem estoque."
                   : message.toLowerCase().includes("cupom")
                     ? message
+                    : message.includes("frete") || message.includes("transportadora") || message.includes("Cotação")
+                      ? message
                     : message.includes("Checkout rápido")
                       ? "Checkout rápido indisponível neste ambiente (falta chave de servidor)."
                       : message.includes("dados") || message.includes("produto")
@@ -301,15 +306,19 @@ function Checkout() {
             </Field>
           </div>
           {quoting && (
-            <p className="text-xs text-muted-foreground">Consultando frete…</p>
+            <p className="text-xs text-muted-foreground">Consultando frete no Melhor Envio…</p>
+          )}
+          {!quoting && digitsOnly(zip).length === 8 && quotes.length === 0 && (
+            <p className="text-sm text-destructive">
+              Não encontramos frete para este CEP. Confira o endereço ou tente de novo em instantes.
+            </p>
           )}
           {quotes.length > 0 && (
             <fieldset className="space-y-3">
               <legend className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">Transportadora</legend>
               <p className="text-xs text-muted-foreground">
                 Sai de {company.originCity || ORIGIN.city}/{ORIGIN.state} · CEP{" "}
-                {formatCep(company.originCep || ORIGIN.cep)}
-                {quoteSource === "melhor_envio" ? " · cotação Melhor Envio" : " · tabela da loja"}
+                {formatCep(company.originCep || ORIGIN.cep)} · cotação Melhor Envio
               </p>
               {quotes.map((option) => {
                 const price = coupon?.freeShip ? 0 : option.cost;
