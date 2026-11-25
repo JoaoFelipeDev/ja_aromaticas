@@ -801,9 +801,16 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
 
 /** Cotação de teste com o token salvo — ajuda a validar Melhor Envio sem abrir o checkout. */
 export const testMelhorEnvio = createServerFn({ method: "POST" })
-  .validator((input: { toCep?: string } = {}) => input)
+  .validator((input: { toCep?: string; mode?: "sandbox" | "prod" } = {}) => input)
   .handler(async ({ data }) => {
-    await requireAdmin();
+    const { supabase } = await requireAdmin();
+    const mode = data.mode === "sandbox" ? ("sandbox" as const) : ("prod" as const);
+    // Grava o modo escolhido na tela para o checkout usar o mesmo.
+    await supabase.from("payment_secrets").upsert({
+      key: "me_mode",
+      value: mode,
+      updated_at: new Date().toISOString(),
+    });
     const { calculateMelhorEnvioDetailed, resolveOriginCep } = await import("@/lib/melhor-envio");
     const fromCep = await resolveOriginCep();
     const toCep = digitsOnly(data.toCep || "01310100");
@@ -812,6 +819,7 @@ export const testMelhorEnvio = createServerFn({ method: "POST" })
       toCep,
       subtotal: 120,
       products: [{ id: "teste-vela", qty: 1, price: 89.9, category: "velas" }],
+      mode,
     });
     if (!result.ok) {
       return {

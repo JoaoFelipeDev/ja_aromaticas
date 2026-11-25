@@ -58,12 +58,13 @@ export async function meMode(): Promise<MeMode> {
   return secrets.get("me_mode") === "sandbox" ? "sandbox" : "prod";
 }
 
-export async function meAccessToken() {
+export async function meAccessToken(forcedMode?: MeMode) {
   const secrets = await loadMeSecrets();
-  const mode = secrets.get("me_mode") === "sandbox" ? "sandbox" : "prod";
+  const mode = forcedMode ?? (secrets.get("me_mode") === "sandbox" ? "sandbox" : "prod");
   const key = mode === "sandbox" ? "me_access_token_sandbox" : "me_access_token_prod";
   const fromDb = secrets.get(key)?.trim();
   if (fromDb) return fromDb;
+  // Se pediu produção e só tem sandbox (ou o contrário), não misturar hosts.
   return typeof process === "undefined" ? undefined : process.env["MELHOR_ENVIO_TOKEN"];
 }
 
@@ -127,14 +128,23 @@ export async function calculateMelhorEnvioDetailed(input: {
   products: MeProductInput[];
   subtotal: number;
   freeFrom?: number;
+  mode?: MeMode;
 }): Promise<
   | { ok: true; quotes: CarrierQuote[]; mode: MeMode; rawCount: number }
   | { ok: false; mode: MeMode; tokenSet: boolean; status?: number; error: string }
 > {
-  const token = await meAccessToken();
-  const mode = await meMode();
+  const mode = input.mode ?? (await meMode());
+  const token = await meAccessToken(mode);
   if (!token) {
-    return { ok: false, mode, tokenSet: false, error: "Token Melhor Envio não encontrado no painel." };
+    return {
+      ok: false,
+      mode,
+      tokenSet: false,
+      error:
+        mode === "prod"
+          ? "Token de produção não encontrado. Cole em Access Token produção e salve."
+          : "Token de sandbox não encontrado. Para o token de Permissões de Acesso, use Produção.",
+    };
   }
   const from = digitsOnly(input.fromCep);
   const to = digitsOnly(input.toCep);
@@ -173,12 +183,24 @@ export async function calculateMelhorEnvioDetailed(input: {
   const text = await response.text();
   if (!response.ok) {
     console.error("Melhor Envio calculate error", mode, response.status, text);
+    const secrets = await loadMeSecrets();
+    const otherKey = mode === "sandbox" ? "me_access_token_prod" : "me_access_token_sandbox";
+    const hasOther = Boolean(secrets.get(otherKey)?.trim());
+    let hint = text.slice(0, 200) || `HTTP ${response.status}`;
+    if (response.status === 401 && mode === "sandbox") {
+      hint =
+        "Token rejeitado no sandbox. O token de Integrações → Permissões de Acesso é de produção: mude para Produção, cole no campo de produção, salve e teste de novo.";
+      if (hasOther) hint += " Já existe token de produção salvo.";
+    } else if (response.status === 401) {
+      hint =
+        "Token rejeitado na produção. Gere de novo em Integrações → Permissões de Acesso, cole no campo Produção (deixe Sandbox em branco se não usar) e salve.";
+    }
     return {
       ok: false,
       mode,
       tokenSet: true,
       status: response.status,
-      error: text.slice(0, 280) || `HTTP ${response.status}`,
+      error: hint,
     };
   }
   let data: MeCalculateItem[];

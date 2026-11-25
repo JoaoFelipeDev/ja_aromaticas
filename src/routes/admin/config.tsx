@@ -408,43 +408,28 @@ function Config() {
           <div className="flex flex-wrap gap-2">
             <button
               type="button"
-              className={`rounded-full border px-3 py-1 text-sm ${meMode === "sandbox" ? "border-gold bg-gold/15" : "border-gold/30"}`}
-              onClick={() => setMeMode("sandbox")}
-            >
-              Sandbox
-            </button>
-            <button
-              type="button"
               className={`rounded-full border px-3 py-1 text-sm ${meMode === "prod" ? "border-gold bg-gold/15" : "border-gold/30"}`}
               onClick={() => setMeMode("prod")}
             >
               Produção
             </button>
+            <button
+              type="button"
+              className={`rounded-full border px-3 py-1 text-sm ${meMode === "sandbox" ? "border-gold bg-gold/15" : "border-gold/30"}`}
+              onClick={() => setMeMode("sandbox")}
+            >
+              Sandbox
+            </button>
           </div>
           <p className="text-xs text-muted-foreground">
-            Agora a cotação usa o token de {meMode === "sandbox" ? "sandbox" : "produção"}.
-            {meStatus.sandboxTokenSet
-              ? " Token de sandbox já está salvo."
-              : " Token de sandbox ainda não foi colocado."}
+            Token de Permissões de Acesso → use <strong>Produção</strong>. Sandbox só serve com token
+            gerado no ambiente sandbox do Melhor Envio.
             {meStatus.prodTokenSet
               ? " Token de produção já está salvo."
               : " Token de produção ainda não foi colocado."}
+            {meStatus.sandboxTokenSet ? " Token de sandbox já está salvo." : ""}
           </p>
           <div className="grid gap-4 md:grid-cols-2">
-            <Field label="Access Token sandbox">
-              <input
-                className={fieldClass}
-                type="password"
-                autoComplete="off"
-                placeholder={
-                  meStatus.sandboxTokenSet
-                    ? "Deixe em branco para manter o atual"
-                    : "Cole o token do sandbox"
-                }
-                value={meSandboxToken}
-                onChange={(event) => setMeSandboxToken(event.target.value)}
-              />
-            </Field>
             <Field label="Access Token produção">
               <input
                 className={fieldClass}
@@ -453,10 +438,24 @@ function Config() {
                 placeholder={
                   meStatus.prodTokenSet
                     ? "Deixe em branco para manter o atual"
-                    : "Cole o token de produção"
+                    : "Cole o token de Integrações → Permissões"
                 }
                 value={meProdToken}
                 onChange={(event) => setMeProdToken(event.target.value)}
+              />
+            </Field>
+            <Field label="Access Token sandbox (opcional)">
+              <input
+                className={fieldClass}
+                type="password"
+                autoComplete="off"
+                placeholder={
+                  meStatus.sandboxTokenSet
+                    ? "Deixe em branco para manter o atual"
+                    : "Só se tiver conta sandbox"
+                }
+                value={meSandboxToken}
+                onChange={(event) => setMeSandboxToken(event.target.value)}
               />
             </Field>
           </div>
@@ -466,10 +465,14 @@ function Config() {
               className="btn-outline-gold text-sm"
               disabled={meTesting}
               onClick={() => {
+                // Token de Permissões de Acesso é sempre produção — grava e testa nesse modo.
+                setMeMode("prod");
                 setMeTesting(true);
                 setMeTestResult(null);
-                void testMelhorEnvio({ data: { toCep: "01310100" } })
+                void testMelhorEnvio({ data: { toCep: "01310100", mode: "prod" } })
                   .then((result) => {
+                    setMeStatus((prev) => ({ ...prev, mode: result.mode }));
+                    setMeMode(result.mode);
                     if (result.ok) {
                       const lines = result.quotes
                         .map((q) => `${q.name}: R$ ${q.cost.toFixed(2)} · ${q.daysMin} dias`)
