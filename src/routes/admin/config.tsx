@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { AdminShell, Field, FileButton, MoneyInput, fieldClass } from "@/components/admin/ui";
+import { AdminShell, Field, FileButton, fieldClass } from "@/components/admin/ui";
 import { loadAdminConfig, saveAdminConfig, testMelhorEnvio } from "@/lib/admin/api";
 import { CAMPAIGN_LINKS, emptyCampaign, type CampaignSlide } from "@/lib/campaigns";
 import { productImageUrl } from "@/lib/catalog";
@@ -30,7 +30,6 @@ function Config() {
   const [meTesting, setMeTesting] = useState(false);
   const [hero, setHero] = useState(initial.hero);
   const [campaigns, setCampaigns] = useState<CampaignSlide[]>(initial.campaigns);
-  const [rates, setRates] = useState(initial.rates);
   const [message, setMessage] = useState<string | null>(null);
 
   const patchCampaign = (id: string, partial: Partial<CampaignSlide>) => {
@@ -63,7 +62,6 @@ function Config() {
               mpFeePercent,
               hero,
               campaigns,
-              rates,
               mercadoPago: {
                 mode: mpMode,
                 accessTokenTest: mpTestToken,
@@ -401,8 +399,7 @@ function Config() {
             <h2 className="font-serif text-2xl">Frete (Melhor Envio)</h2>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
               Uma conta, um token, várias transportadoras (Correios, Jadlog…). No Melhor Envio:
-              Integrações → Permissões de Acesso → Gerar novo token. Cole aqui (produção). Sem token,
-              o checkout usa a tabela por UF abaixo.
+              Integrações → Permissões de Acesso → Gerar novo token. Cole aqui (produção).
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -495,44 +492,6 @@ function Config() {
               {meTesting ? "Testando…" : "Testar cotação (CEP SP)"}
             </button>
             {meTestResult && <p className="text-sm text-muted-foreground">{meTestResult}</p>}
-          </div>
-        </section>
-        <section>
-          <h2 className="mb-3 font-serif text-2xl">Frete por UF (fallback)</h2>
-          <div className="grid gap-2">
-            {rates.map((rate, index) => (
-              <div key={rate.state} className="grid grid-cols-4 gap-2 text-sm">
-                <p className="self-center">{rate.state}</p>
-                <MoneyInput
-                  value={rate.cost}
-                  onChange={(value) => {
-                    const next = [...rates];
-                    next[index] = { ...rate, cost: value ?? 0 };
-                    setRates(next);
-                  }}
-                />
-                <input
-                  className={fieldClass}
-                  type="number"
-                  value={rate.days_min}
-                  onChange={(event) => {
-                    const next = [...rates];
-                    next[index] = { ...rate, days_min: Number(event.target.value) };
-                    setRates(next);
-                  }}
-                />
-                <input
-                  className={fieldClass}
-                  type="number"
-                  value={rate.days_max}
-                  onChange={(event) => {
-                    const next = [...rates];
-                    next[index] = { ...rate, days_max: Number(event.target.value) };
-                    setRates(next);
-                  }}
-                />
-              </div>
-            ))}
           </div>
         </section>
         <button className="btn-gold px-6 py-3">Salvar configurações</button>

@@ -15,7 +15,6 @@ import type {
   FinancialEntryType,
   Purchase,
   RecipeLine,
-  ShippingRate,
   SiteContent,
   Supply,
   SupplyCategory,
@@ -678,10 +677,7 @@ export const deleteTestimonial = createServerFn({ method: "POST" })
 
 export const loadAdminConfig = createServerFn({ method: "GET" }).handler(async () => {
   const { supabase } = await requireAdmin();
-  const [{ data: settings }, { data: rates, error }] = await Promise.all([
-    supabase.from("site_settings").select("key, value"),
-    supabase.from("shipping_rates").select("state, cost, days_min, days_max").order("state"),
-  ]);
+  const { data: settings, error } = await supabase.from("site_settings").select("key, value");
   if (error) throw new Error(error.message);
   const map = new Map((settings ?? []).map((row) => [row.key as string, row.value]));
   const companyRaw = (map.get("company") ?? {}) as Partial<CompanySettings>;
@@ -698,7 +694,6 @@ export const loadAdminConfig = createServerFn({ method: "GET" }).handler(async (
       subtitle: "Velas de perfumaria artesanal, envoltas em ouro e afeto.",
     }) as { title: string; subtitle: string },
     campaigns: parseCampaigns(map.get("campaigns")),
-    rates: (rates ?? []) as ShippingRate[],
     ...(await loadPaymentSecretStatus(supabase)),
   };
 });
@@ -731,7 +726,6 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
       mpFeePercent: number;
       hero: { title: string; subtitle: string };
       campaigns: CampaignSlide[];
-      rates: ShippingRate[];
       mercadoPago: {
         mode: "test" | "prod";
         accessTokenTest: string;
@@ -789,13 +783,6 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
     }
     const { error: secretError } = await supabase.from("payment_secrets").upsert(secrets);
     if (secretError) throw new Error(secretError.message);
-    for (const rate of data.rates) {
-      const { error: rateError } = await supabase
-        .from("shipping_rates")
-        .update({ cost: rate.cost, days_min: rate.days_min, days_max: rate.days_max })
-        .eq("state", rate.state);
-      if (rateError) throw new Error(rateError.message);
-    }
     return true;
   });
 

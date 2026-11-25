@@ -29,7 +29,7 @@ A sessão precisa ser renovada depois dessa marcação.
 | `/admin/financeiro` | Fluxo de caixa, contas a pagar/receber, lançamentos avulsos e relatórios |
 | `/admin/cupons` | Percentual, valor fixo ou frete grátis |
 | `/admin/conteudo` | Textos das páginas, benefícios, depoimentos |
-| `/admin/config` | Empresa, hero, campanhas, frete grátis, Mercado Pago, **Melhor Envio**, tabela por UF (fallback) |
+| `/admin/config` | Empresa, hero, campanhas, frete grátis, Mercado Pago, **Melhor Envio** |
 
 ## Financeiro
 
@@ -94,7 +94,7 @@ Uma conta, um token, várias transportadoras no checkout. Em **`/admin/config` �
 2. **Gerar novo token** → concorde → nomeie (ex.: JS Aromas) → **Selecionar todos** → Gerar token → **Copiar token** (só aparece uma vez).
 3. Cole em `/admin/config` → Frete (Melhor Envio). Em produção use o token da conta normal; para testes da API, o sandbox do Melhor Envio (se tiver) vai no campo Sandbox. Escolha Sandbox ou Produção — só um vale por vez.
 4. CEP de origem: o cadastrado em Empresa (Config).
-5. Sem token (ou se a API falhar), o checkout usa a **tabela por UF** abaixo na mesma tela — PAC/SEDEX/Jadlog manuais.
+5. Sem token (ou se a API falhar), o checkout cai num frete interno por UF (PAC/SEDEX/Jadlog) — sem edição no painel.
 
 Cotação ao vivo no checkout via `POST /api/v2/me/shipment/calculate`. Etiquetas/compra de frete no Melhor Envio vêm depois; por enquanto só cotação e valor no pedido.
 
