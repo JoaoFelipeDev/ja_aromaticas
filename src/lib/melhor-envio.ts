@@ -72,9 +72,10 @@ export async function melhorEnvioConfigured() {
 }
 
 function meBaseUrl(mode: MeMode) {
+  // Docs oficiais usam www na produção.
   return mode === "sandbox"
     ? "https://sandbox.melhorenvio.com.br"
-    : "https://melhorenvio.com.br";
+    : "https://www.melhorenvio.com.br";
 }
 
 function money(value: string | number | undefined) {
@@ -116,12 +117,30 @@ export async function calculateMelhorEnvio(input: {
   subtotal: number;
   freeFrom?: number;
 }): Promise<CarrierQuote[] | null> {
+  const result = await calculateMelhorEnvioDetailed(input);
+  return result.ok ? result.quotes : null;
+}
+
+export async function calculateMelhorEnvioDetailed(input: {
+  fromCep: string;
+  toCep: string;
+  products: MeProductInput[];
+  subtotal: number;
+  freeFrom?: number;
+}): Promise<
+  | { ok: true; quotes: CarrierQuote[]; mode: MeMode; rawCount: number }
+  | { ok: false; mode: MeMode; tokenSet: boolean; status?: number; error: string }
+> {
   const token = await meAccessToken();
-  if (!token) return null;
   const mode = await meMode();
+  if (!token) {
+    return { ok: false, mode, tokenSet: false, error: "Token Melhor Envio não encontrado no painel." };
+  }
   const from = digitsOnly(input.fromCep);
   const to = digitsOnly(input.toCep);
-  if (from.length !== 8 || to.length !== 8 || !input.products.length) return null;
+  if (from.length !== 8 || to.length !== 8 || !input.products.length) {
+    return { ok: false, mode, tokenSet: true, error: "CEP ou produtos inválidos para cotação." };
+  }
 
   const body = {
     from: { postal_code: from },
@@ -151,14 +170,39 @@ export async function calculateMelhorEnvio(input: {
     },
     body: JSON.stringify(body),
   });
+  const text = await response.text();
   if (!response.ok) {
-    console.error("Melhor Envio calculate error", mode, await response.text());
-    return null;
+    console.error("Melhor Envio calculate error", mode, response.status, text);
+    return {
+      ok: false,
+      mode,
+      tokenSet: true,
+      status: response.status,
+      error: text.slice(0, 280) || `HTTP ${response.status}`,
+    };
   }
-  const data = (await response.json()) as MeCalculateItem[];
-  if (!Array.isArray(data)) return null;
+  let data: MeCalculateItem[];
+  try {
+    data = JSON.parse(text) as MeCalculateItem[];
+  } catch {
+    return { ok: false, mode, tokenSet: true, error: "Resposta inválida da API Melhor Envio." };
+  }
+  if (!Array.isArray(data)) {
+    return { ok: false, mode, tokenSet: true, error: "Resposta da API não é uma lista de cotações." };
+  }
   const quotes = mapMeQuotes(data, input.subtotal, input.freeFrom ?? FREE_SHIPPING_FROM);
-  return quotes.length ? quotes : null;
+  if (!quotes.length) {
+    const firstError = data.find((row) => row.error)?.error;
+    return {
+      ok: false,
+      mode,
+      tokenSet: true,
+      error: firstError
+        ? `API respondeu sem opções válidas: ${firstError}`
+        : "API respondeu sem opções de frete válidas.",
+    };
+  }
+  return { ok: true, quotes, mode, rawCount: data.length };
 }
 
 export async function resolveOriginCep() {

@@ -799,6 +799,49 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
     return true;
   });
 
+/** Cotação de teste com o token salvo — ajuda a validar Melhor Envio sem abrir o checkout. */
+export const testMelhorEnvio = createServerFn({ method: "POST" })
+  .validator((input: { toCep?: string } = {}) => input)
+  .handler(async ({ data }) => {
+    await requireAdmin();
+    const { calculateMelhorEnvioDetailed, resolveOriginCep } = await import("@/lib/melhor-envio");
+    const fromCep = await resolveOriginCep();
+    const toCep = digitsOnly(data.toCep || "01310100");
+    const result = await calculateMelhorEnvioDetailed({
+      fromCep,
+      toCep,
+      subtotal: 120,
+      products: [{ id: "teste-vela", qty: 1, price: 89.9, category: "velas" }],
+    });
+    if (!result.ok) {
+      return {
+        ok: false as const,
+        mode: result.mode,
+        tokenSet: result.tokenSet,
+        fromCep,
+        toCep,
+        status: result.status ?? null,
+        error: result.error,
+        quotes: [] as { id: string; name: string; cost: number; daysMin: number }[],
+      };
+    }
+    return {
+      ok: true as const,
+      mode: result.mode,
+      tokenSet: true,
+      fromCep,
+      toCep,
+      status: 200,
+      error: null as string | null,
+      quotes: result.quotes.slice(0, 6).map((q) => ({
+        id: String(q.id),
+        name: q.name,
+        cost: q.cost,
+        daysMin: q.daysMin,
+      })),
+    };
+  });
+
 export const loadDashboard = createServerFn({ method: "POST" })
   .validator((input: PeriodFilter) => input)
   .handler(async ({ data: filter }) => {

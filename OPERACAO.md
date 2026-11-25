@@ -90,9 +90,9 @@ A **estimativa de taxa (%)** só entra no dashboard. Não é a taxa cobrada da c
 
 Uma conta, um token, várias transportadoras no checkout. Em **`/admin/config` → Frete (Melhor Envio)**:
 
-1. No Melhor Envio: Integrações → Área Dev → crie o app (ou use o existente).
-2. Autorize o app e copie o **Access Token** (sandbox ou produção).
-3. Cole o token no painel e escolha Sandbox ou Produção. Só um vale por vez.
+1. No Melhor Envio (menu esquerdo): **Integrações → Permissões de Acesso**.
+2. **Gerar novo token** → concorde → nomeie (ex.: JS Aromas) → **Selecionar todos** → Gerar token → **Copiar token** (só aparece uma vez).
+3. Cole em `/admin/config` → Frete (Melhor Envio). Em produção use o token da conta normal; para testes da API, o sandbox do Melhor Envio (se tiver) vai no campo Sandbox. Escolha Sandbox ou Produção — só um vale por vez.
 4. CEP de origem: o cadastrado em Empresa (Config).
 5. Sem token (ou se a API falhar), o checkout usa a **tabela por UF** abaixo na mesma tela — PAC/SEDEX/Jadlog manuais.
 

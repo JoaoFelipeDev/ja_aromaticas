@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminShell, Field, FileButton, MoneyInput, fieldClass } from "@/components/admin/ui";
-import { loadAdminConfig, saveAdminConfig } from "@/lib/admin/api";
+import { loadAdminConfig, saveAdminConfig, testMelhorEnvio } from "@/lib/admin/api";
 import { CAMPAIGN_LINKS, emptyCampaign, type CampaignSlide } from "@/lib/campaigns";
 import { productImageUrl } from "@/lib/catalog";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
@@ -26,6 +26,8 @@ function Config() {
   const [meStatus, setMeStatus] = useState(initial.melhorEnvio);
   const [meSandboxToken, setMeSandboxToken] = useState("");
   const [meProdToken, setMeProdToken] = useState("");
+  const [meTestResult, setMeTestResult] = useState<string | null>(null);
+  const [meTesting, setMeTesting] = useState(false);
   const [hero, setHero] = useState(initial.hero);
   const [campaigns, setCampaigns] = useState<CampaignSlide[]>(initial.campaigns);
   const [rates, setRates] = useState(initial.rates);
@@ -398,8 +400,8 @@ function Config() {
           <div>
             <h2 className="font-serif text-2xl">Frete (Melhor Envio)</h2>
             <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-              Uma conta, um token, várias transportadoras (Correios, Jadlog…). Crie o app em
-              Integrações → Área Dev no Melhor Envio, autorize e cole o Access Token aqui. Sem token,
+              Uma conta, um token, várias transportadoras (Correios, Jadlog…). No Melhor Envio:
+              Integrações → Permissões de Acesso → Gerar novo token. Cole aqui (produção). Sem token,
               o checkout usa a tabela por UF abaixo.
             </p>
           </div>
@@ -457,6 +459,39 @@ function Config() {
                 onChange={(event) => setMeProdToken(event.target.value)}
               />
             </Field>
+          </div>
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              className="btn-outline-gold text-sm"
+              disabled={meTesting}
+              onClick={() => {
+                setMeTesting(true);
+                setMeTestResult(null);
+                void testMelhorEnvio({ data: { toCep: "01310100" } })
+                  .then((result) => {
+                    if (result.ok) {
+                      const lines = result.quotes
+                        .map((q) => `${q.name}: R$ ${q.cost.toFixed(2)} · ${q.daysMin} dias`)
+                        .join(" · ");
+                      setMeTestResult(
+                        `Ok (${result.mode}): ${result.quotes.length} opções — ${lines || "sem detalhe"}`,
+                      );
+                      return;
+                    }
+                    setMeTestResult(
+                      `Falhou (${result.mode}${result.status ? ` HTTP ${result.status}` : ""}): ${result.error}`,
+                    );
+                  })
+                  .catch((error: unknown) => {
+                    setMeTestResult(error instanceof Error ? error.message : "Erro ao testar.");
+                  })
+                  .finally(() => setMeTesting(false));
+              }}
+            >
+              {meTesting ? "Testando…" : "Testar cotação (CEP SP)"}
+            </button>
+            {meTestResult && <p className="text-sm text-muted-foreground">{meTestResult}</p>}
           </div>
         </section>
         <section>
