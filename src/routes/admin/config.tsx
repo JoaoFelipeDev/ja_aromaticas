@@ -22,6 +22,10 @@ function Config() {
   const [mpStatus, setMpStatus] = useState(initial.mercadoPago);
   const [mpTestToken, setMpTestToken] = useState("");
   const [mpProdToken, setMpProdToken] = useState("");
+  const [meMode, setMeMode] = useState<"sandbox" | "prod">(initial.melhorEnvio.mode);
+  const [meStatus, setMeStatus] = useState(initial.melhorEnvio);
+  const [meSandboxToken, setMeSandboxToken] = useState("");
+  const [meProdToken, setMeProdToken] = useState("");
   const [hero, setHero] = useState(initial.hero);
   const [campaigns, setCampaigns] = useState<CampaignSlide[]>(initial.campaigns);
   const [rates, setRates] = useState(initial.rates);
@@ -63,6 +67,11 @@ function Config() {
                 accessTokenTest: mpTestToken,
                 accessTokenProd: mpProdToken,
               },
+              melhorEnvio: {
+                mode: meMode,
+                accessTokenSandbox: meSandboxToken,
+                accessTokenProd: meProdToken,
+              },
             },
           })
             .then(() => {
@@ -71,8 +80,15 @@ function Config() {
                 testTokenSet: mpStatus.testTokenSet || Boolean(mpTestToken.trim()),
                 prodTokenSet: mpStatus.prodTokenSet || Boolean(mpProdToken.trim()),
               });
+              setMeStatus({
+                mode: meMode,
+                sandboxTokenSet: meStatus.sandboxTokenSet || Boolean(meSandboxToken.trim()),
+                prodTokenSet: meStatus.prodTokenSet || Boolean(meProdToken.trim()),
+              });
               setMpTestToken("");
               setMpProdToken("");
+              setMeSandboxToken("");
+              setMeProdToken("");
               setMessage("Configurações salvas.");
             })
             .catch((err: unknown) =>
@@ -378,8 +394,73 @@ function Config() {
             Mercado Pago desconta na conta deles.
           </p>
         </section>
+        <section className="space-y-4 rounded-lg border border-gold/20 p-5">
+          <div>
+            <h2 className="font-serif text-2xl">Frete (Melhor Envio)</h2>
+            <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
+              Uma conta, um token, várias transportadoras (Correios, Jadlog…). Crie o app em
+              Integrações → Área Dev no Melhor Envio, autorize e cole o Access Token aqui. Sem token,
+              o checkout usa a tabela por UF abaixo.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              className={`rounded-full border px-3 py-1 text-sm ${meMode === "sandbox" ? "border-gold bg-gold/15" : "border-gold/30"}`}
+              onClick={() => setMeMode("sandbox")}
+            >
+              Sandbox
+            </button>
+            <button
+              type="button"
+              className={`rounded-full border px-3 py-1 text-sm ${meMode === "prod" ? "border-gold bg-gold/15" : "border-gold/30"}`}
+              onClick={() => setMeMode("prod")}
+            >
+              Produção
+            </button>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Agora a cotação usa o token de {meMode === "sandbox" ? "sandbox" : "produção"}.
+            {meStatus.sandboxTokenSet
+              ? " Token de sandbox já está salvo."
+              : " Token de sandbox ainda não foi colocado."}
+            {meStatus.prodTokenSet
+              ? " Token de produção já está salvo."
+              : " Token de produção ainda não foi colocado."}
+          </p>
+          <div className="grid gap-4 md:grid-cols-2">
+            <Field label="Access Token sandbox">
+              <input
+                className={fieldClass}
+                type="password"
+                autoComplete="off"
+                placeholder={
+                  meStatus.sandboxTokenSet
+                    ? "Deixe em branco para manter o atual"
+                    : "Cole o token do sandbox"
+                }
+                value={meSandboxToken}
+                onChange={(event) => setMeSandboxToken(event.target.value)}
+              />
+            </Field>
+            <Field label="Access Token produção">
+              <input
+                className={fieldClass}
+                type="password"
+                autoComplete="off"
+                placeholder={
+                  meStatus.prodTokenSet
+                    ? "Deixe em branco para manter o atual"
+                    : "Cole o token de produção"
+                }
+                value={meProdToken}
+                onChange={(event) => setMeProdToken(event.target.value)}
+              />
+            </Field>
+          </div>
+        </section>
         <section>
-          <h2 className="mb-3 font-serif text-2xl">Frete por UF</h2>
+          <h2 className="mb-3 font-serif text-2xl">Frete por UF (fallback)</h2>
           <div className="grid gap-2">
             {rates.map((rate, index) => (
               <div key={rate.state} className="grid grid-cols-4 gap-2 text-sm">

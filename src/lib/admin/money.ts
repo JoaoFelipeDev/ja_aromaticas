@@ -1,3 +1,8 @@
+/** Arredonda para centavos (2 casas), sem subir para real inteiro. */
+export function roundMoney(value: number) {
+  return Math.round(value * 100) / 100;
+}
+
 export function parseMoneyField(raw: string): number | null {
   const trimmed = raw.trim();
   if (!trimmed) return null;
@@ -11,7 +16,7 @@ export function parseMoneyField(raw: string): number | null {
       : cleaned;
   const value = Number(normalized);
   if (!Number.isFinite(value) || value < 0) return null;
-  return Math.round(value * 100) / 100;
+  return roundMoney(value);
 }
 
 export function formatMoneyField(value: number): string {

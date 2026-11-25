@@ -1,4 +1,5 @@
 import { formatBRL } from "@/data/mock";
+import { roundMoney } from "@/lib/admin/money";
 import { toWhatsAppPhone } from "@/lib/brazil";
 
 export type QuoteStatus = "rascunho" | "enviado" | "aceito" | "convertido" | "recusado";
@@ -25,7 +26,7 @@ export function usableQuoteItems(items: QuoteItemInput[]) {
     .map((item) => ({
       product_id: item.product_id?.trim() || null,
       name: item.name.trim(),
-      unit_price: Math.max(0, Math.round(item.unit_price)),
+      unit_price: Math.max(0, roundMoney(item.unit_price)),
       qty: Math.max(1, Math.round(item.qty)),
     }));
 }
@@ -35,11 +36,13 @@ export function quoteTotals(
   shipping: number,
   discount: number,
 ) {
-  const subtotal = items.reduce(
-    (sum, item) => sum + Math.max(0, item.unit_price) * Math.max(0, item.qty),
-    0,
+  const subtotal = roundMoney(
+    items.reduce((sum, item) => sum + Math.max(0, item.unit_price) * Math.max(0, item.qty), 0),
   );
-  const total = Math.max(0, subtotal - Math.max(0, discount) + Math.max(0, shipping));
+  const total = Math.max(
+    0,
+    roundMoney(subtotal - Math.max(0, discount) + Math.max(0, shipping)),
+  );
   return { subtotal, total };
 }
 

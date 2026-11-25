@@ -29,7 +29,7 @@ A sessão precisa ser renovada depois dessa marcação.
 | `/admin/financeiro` | Fluxo de caixa, contas a pagar/receber, lançamentos avulsos e relatórios |
 | `/admin/cupons` | Percentual, valor fixo ou frete grátis |
 | `/admin/conteudo` | Textos das páginas, benefícios, depoimentos |
-| `/admin/config` | Empresa, hero, campanhas da home (Natal, datas), frete grátis, taxa MP, tabela por UF |
+| `/admin/config` | Empresa, hero, campanhas, frete grátis, Mercado Pago, **Melhor Envio**, tabela por UF (fallback) |
 
 ## Financeiro
 
@@ -85,6 +85,32 @@ No Mercado Pago (Sua integração → Credenciais):
 5. URLs de retorno: `/pedido/{id}`.
 
 A **estimativa de taxa (%)** só entra no dashboard. Não é a taxa cobrada da cliente. Se o painel estiver vazio, o servidor ainda aceita `MP_ACCESS_TOKEN` no ambiente.
+
+## Frete (Melhor Envio)
+
+Uma conta, um token, várias transportadoras no checkout. Em **`/admin/config` → Frete (Melhor Envio)**:
+
+1. No Melhor Envio: Integrações → Área Dev → crie o app (ou use o existente).
+2. Autorize o app e copie o **Access Token** (sandbox ou produção).
+3. Cole o token no painel e escolha Sandbox ou Produção. Só um vale por vez.
+4. CEP de origem: o cadastrado em Empresa (Config).
+5. Sem token (ou se a API falhar), o checkout usa a **tabela por UF** abaixo na mesma tela — PAC/SEDEX/Jadlog manuais.
+
+Cotação ao vivo no checkout via `POST /api/v2/me/shipment/calculate`. Etiquetas/compra de frete no Melhor Envio vêm depois; por enquanto só cotação e valor no pedido.
+
+### Testes Playwright (compra)
+
+Por padrão batem na HML `https://ja-aromaticas.vercel.app` (painel `/admin/config` em **modo teste**):
+
+- `npm run test:e2e` — sacola → checkout → página do pedido (e redireciona ao MP se o token de teste estiver ok).
+- `E2E_MP=1 npm run test:e2e:pix` — Pix no Checkout Pro (QR / copia-e-cola).
+- `E2E_MP=1 npm run test:e2e:mp` — cartões prioritários + Pix.
+- `E2E_MP=1 E2E_MP_ALL=1 npm run test:e2e:mp` — inclui FUND, SECU, EXPI, FORM.
+- Local: `PLAYWRIGHT_BASE_URL=http://localhost:8080 npm run test:e2e`.
+
+No sandbox do Checkout Pro, **Pix muitas vezes não aparece para convidado** (só cartão). Para testar Pix: em Suas integrações → Contas de teste → **Comprador**, use usuário/senha com `MP_TEST_BUYER_USER` e `MP_TEST_BUYER_PASSWORD`. A conta vendedora também precisa ter Pix habilitado.
+
+Na Vercel (HML) o checkout de convidado precisa de `SUPABASE_SERVICE_ROLE_KEY` (só servidor, nunca `VITE_`). Sem isso o pedido não grava. Token do Mercado Pago de teste fica em `/admin/config`. Webhook: `https://ja-aromaticas.vercel.app/api/mercadopago/webhook`.
 
 ## Backups
 

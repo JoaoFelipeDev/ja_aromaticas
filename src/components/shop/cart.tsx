@@ -124,7 +124,8 @@ export function CartProvider({ children }: { children: ReactNode }) {
         resetGuestHandoff();
         if (!active) return;
         skipSave.current = true;
-        setItems(readGuest());
+        // Não apaga itens adicionados enquanto o auth ainda carregava.
+        setItems((current) => (current.length ? current : readGuest()));
         setReady(true);
         return;
       }

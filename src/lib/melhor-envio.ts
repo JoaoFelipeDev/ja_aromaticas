@@ -1,0 +1,211 @@
+import { createAdminSupabase } from "@/lib/supabase/admin";
+import { company as fallbackCompany } from "@/lib/site";
+import {
+  FREE_SHIPPING_FROM,
+  shippingForCarrier,
+  SHIPPING_CARRIERS,
+  type CarrierQuote,
+  type ShippingOptionId,
+} from "@/lib/shipping";
+import { digitsOnly } from "@/lib/brazil";
+
+export type MeMode = "sandbox" | "prod";
+
+export type MeProductInput = {
+  id: string;
+  qty: number;
+  price: number;
+  category?: string;
+};
+
+type MeCalculateItem = {
+  id: number | string;
+  name?: string;
+  company?: { name?: string };
+  price?: string | number;
+  custom_price?: string | number;
+  delivery_time?: number;
+  custom_delivery_time?: number;
+  error?: string;
+  currency?: string;
+};
+
+const USER_AGENT = "JS Aromas (contato@jsaromas.com.br)";
+
+/** Dimensões padrão por categoria (cm / kg) — velas artesanais tipicamente cabem nisso. */
+export function defaultPackageForCategory(category?: string) {
+  switch (category) {
+    case "difusores":
+      return { width: 8, height: 20, length: 8, weight: 0.4 };
+    case "home-spray":
+      return { width: 6, height: 20, length: 6, weight: 0.35 };
+    case "kits":
+      return { width: 20, height: 12, length: 15, weight: 1.2 };
+    default:
+      return { width: 10, height: 12, length: 10, weight: 0.5 };
+  }
+}
+
+async function loadMeSecrets() {
+  const admin = createAdminSupabase();
+  if (!admin) return new Map<string, string>();
+  const { data } = await admin.from("payment_secrets").select("key, value");
+  return new Map((data ?? []).map((row) => [row.key as string, String(row.value ?? "")]));
+}
+
+export async function meMode(): Promise<MeMode> {
+  const secrets = await loadMeSecrets();
+  return secrets.get("me_mode") === "sandbox" ? "sandbox" : "prod";
+}
+
+export async function meAccessToken() {
+  const secrets = await loadMeSecrets();
+  const mode = secrets.get("me_mode") === "sandbox" ? "sandbox" : "prod";
+  const key = mode === "sandbox" ? "me_access_token_sandbox" : "me_access_token_prod";
+  const fromDb = secrets.get(key)?.trim();
+  if (fromDb) return fromDb;
+  return typeof process === "undefined" ? undefined : process.env["MELHOR_ENVIO_TOKEN"];
+}
+
+export async function melhorEnvioConfigured() {
+  return Boolean(await meAccessToken());
+}
+
+function meBaseUrl(mode: MeMode) {
+  return mode === "sandbox"
+    ? "https://sandbox.melhorenvio.com.br"
+    : "https://melhorenvio.com.br";
+}
+
+function money(value: string | number | undefined) {
+  const n = typeof value === "number" ? value : Number(String(value ?? "").replace(",", "."));
+  return Number.isFinite(n) ? Math.round(n * 100) / 100 : 0;
+}
+
+export function mapMeQuotes(
+  rows: MeCalculateItem[],
+  subtotal: number,
+  freeFrom = FREE_SHIPPING_FROM,
+): CarrierQuote[] {
+  const free = subtotal >= freeFrom;
+  return rows
+    .filter((row) => !row.error)
+    .map((row) => {
+      const days = Number(row.custom_delivery_time ?? row.delivery_time ?? 0);
+      const cost = free ? 0 : money(row.custom_price ?? row.price);
+      const companyName = row.company?.name?.trim() || "";
+      const serviceName = row.name?.trim() || "Frete";
+      const name = companyName ? `${companyName} · ${serviceName}` : serviceName;
+      return {
+        id: `me-${row.id}` as ShippingOptionId,
+        name,
+        cost,
+        free,
+        daysMin: Math.max(1, days),
+        daysMax: Math.max(1, days),
+      };
+    })
+    .filter((row) => row.cost > 0 || row.free)
+    .sort((a, b) => a.cost - b.cost);
+}
+
+export async function calculateMelhorEnvio(input: {
+  fromCep: string;
+  toCep: string;
+  products: MeProductInput[];
+  subtotal: number;
+  freeFrom?: number;
+}): Promise<CarrierQuote[] | null> {
+  const token = await meAccessToken();
+  if (!token) return null;
+  const mode = await meMode();
+  const from = digitsOnly(input.fromCep);
+  const to = digitsOnly(input.toCep);
+  if (from.length !== 8 || to.length !== 8 || !input.products.length) return null;
+
+  const body = {
+    from: { postal_code: from },
+    to: { postal_code: to },
+    products: input.products.map((item) => {
+      const pack = defaultPackageForCategory(item.category);
+      return {
+        id: item.id,
+        width: pack.width,
+        height: pack.height,
+        length: pack.length,
+        weight: pack.weight,
+        insurance_value: Math.round(item.price * 100) / 100,
+        quantity: Math.max(1, Math.round(item.qty)),
+      };
+    }),
+    options: { receipt: false, own_hand: false },
+  };
+
+  const response = await fetch(`${meBaseUrl(mode)}/api/v2/me/shipment/calculate`, {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+      "User-Agent": USER_AGENT,
+    },
+    body: JSON.stringify(body),
+  });
+  if (!response.ok) {
+    console.error("Melhor Envio calculate error", mode, await response.text());
+    return null;
+  }
+  const data = (await response.json()) as MeCalculateItem[];
+  if (!Array.isArray(data)) return null;
+  const quotes = mapMeQuotes(data, input.subtotal, input.freeFrom ?? FREE_SHIPPING_FROM);
+  return quotes.length ? quotes : null;
+}
+
+export async function resolveOriginCep() {
+  const admin = createAdminSupabase();
+  if (!admin) return fallbackCompany.originCep;
+  const { data } = await admin.from("site_settings").select("value").eq("key", "company").maybeSingle();
+  const company = (data?.value ?? {}) as { originCep?: string };
+  return digitsOnly(company.originCep || fallbackCompany.originCep) || fallbackCompany.originCep;
+}
+
+/** Cotação para o checkout: Melhor Envio se configurado, senão tabela local. */
+export async function quoteCheckoutShipping(input: {
+  toCep: string;
+  products: MeProductInput[];
+  subtotal: number;
+  freeFrom?: number;
+}) {
+  const freeFrom = input.freeFrom ?? FREE_SHIPPING_FROM;
+  const fromCep = await resolveOriginCep();
+  const live = await calculateMelhorEnvio({
+    fromCep,
+    toCep: input.toCep,
+    products: input.products,
+    subtotal: input.subtotal,
+    freeFrom,
+  });
+  if (live?.length) {
+    return { source: "melhor_envio" as const, quotes: live };
+  }
+  // CEP ainda não completo → sem opções; UF vem do ViaCEP no cliente.
+  return {
+    source: "table" as const,
+    quotes: [] as CarrierQuote[],
+  };
+}
+
+export function tableQuotesForState(
+  state: string,
+  subtotal: number,
+  freeFrom = FREE_SHIPPING_FROM,
+): CarrierQuote[] {
+  if (state.trim().length !== 2) return [];
+  return SHIPPING_CARRIERS.map((item) => shippingForCarrier(item.id, state, subtotal, freeFrom));
+}
+
+export function parseMeServiceId(carrier: string | null | undefined) {
+  if (!carrier) return null;
+  const match = /^me-(\d+)$/.exec(carrier.trim());
+  return match?.[1] ?? null;
+}

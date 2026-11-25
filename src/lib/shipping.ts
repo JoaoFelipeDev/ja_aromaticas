@@ -4,6 +4,9 @@ export const ORIGIN = { cep: "95190000", city: "São Marcos", state: "RS" } as c
 
 export type CarrierId = "pac" | "sedex" | "jadlog" | "buslog";
 
+/** Id da tabela local ou `me-{serviceId}` quando a cotação vem do Melhor Envio. */
+export type ShippingOptionId = CarrierId | `me-${string}` | string;
+
 export const SHIPPING_CARRIERS: Array<{ id: CarrierId; name: string; hint: string }> = [
   { id: "pac", name: "Correios PAC", hint: "Econômico. Postagem na agência." },
   { id: "sedex", name: "Correios SEDEX", hint: "Mais rápido. Mesma agência dos Correios." },
@@ -11,7 +14,7 @@ export const SHIPPING_CARRIERS: Array<{ id: CarrierId; name: string; hint: strin
   { id: "buslog", name: "Buslog", hint: "Rede de ônibus. Boa cobertura no Sul." },
 ];
 
-export type CarrierQuote = ShippingQuote & { id: CarrierId; name: string };
+export type CarrierQuote = ShippingQuote & { id: ShippingOptionId; name: string; hint?: string };
 
 const SOUTH = new Set(["RS", "SC", "PR"]);
 

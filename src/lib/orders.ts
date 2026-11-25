@@ -2,7 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { digitsOnly, isValidCpf, isValidEmail } from "@/lib/brazil";
 import { createCheckoutPreference, paymentToOrderStatus, type MpPayment } from "@/lib/mercadopago";
 import { sendOrderReceived, sendOrderShipped, sendPaymentConfirmed } from "@/lib/email";
-import { isCarrierId, shippingForCarrier, type CarrierId } from "@/lib/shipping";
+import { loadFreeShippingFrom, resolveOrderShipping } from "@/lib/shipping-server";
 import { createAdminSupabase } from "@/lib/supabase/admin";
 
 type PlaceInput = {
@@ -19,7 +19,8 @@ type PlaceInput = {
   zip: string;
   items: { product_id: string; qty: number }[];
   coupon?: string;
-  shipping_carrier?: CarrierId;
+  /** Id da opção: pac/sedex/... ou me-{id} do Melhor Envio. */
+  shipping_carrier?: string;
 };
 
 function requireCheckout(data: PlaceInput) {
@@ -79,13 +80,42 @@ export const placeOrder = createServerFn({ method: "POST" })
     const reader = admin ?? supabase;
     const { data: created } = await reader
       .from("orders")
-      .select("id, customer_name, email, subtotal, shipping_cost, total, discount, freight_free, status, access_token, order_items(name, qty, unit_price)")
+      .select("id, customer_name, email, subtotal, shipping_cost, total, discount, freight_free, status, access_token, order_items(name, qty, unit_price, product_id)")
       .eq("id", orderId)
       .single();
 
-    const carrierId = payload.shipping_carrier && isCarrierId(payload.shipping_carrier) ? payload.shipping_carrier : "pac";
-    const quote = shippingForCarrier(carrierId, payload.state, Number(created?.subtotal ?? 0), Number.POSITIVE_INFINITY);
-    const shippingCost = created?.freight_free ? 0 : quote.cost;
+    const freeFrom = await loadFreeShippingFrom();
+    const productRows = await (admin ?? supabase)
+      .from("products")
+      .select("id, price, category")
+      .in(
+        "id",
+        payload.items.map((item) => item.product_id),
+      );
+    const productMap = new Map(
+      ((productRows.data ?? []) as { id: string; price: number; category: string }[]).map((row) => [
+        row.id,
+        row,
+      ]),
+    );
+    const quote = await resolveOrderShipping({
+      zip: payload.zip,
+      state: payload.state,
+      subtotal: Number(created?.subtotal ?? 0),
+      freeFrom,
+      freightFree: Boolean(created?.freight_free),
+      shippingOptionId: payload.shipping_carrier ?? "pac",
+      products: payload.items.map((item) => {
+        const product = productMap.get(item.product_id);
+        return {
+          id: item.product_id,
+          qty: item.qty,
+          price: product?.price ?? 0,
+          ...(product?.category ? { category: product.category } : {}),
+        };
+      }),
+    });
+    const shippingCost = quote.free ? 0 : quote.cost;
     const total = Math.max(0, Number(created?.subtotal ?? 0) - Number(created?.discount ?? 0) + shippingCost);
     if (admin) {
       await admin.from("orders").update({

@@ -23,8 +23,9 @@ describe("montar orçamento com insumos", () => {
     ).toBe(29);
   });
 
-  it("aplica a margem de lucro sobre o custo, arredondando o preço", () => {
-    expect(composerPrice(29, 40)).toBe(41);
+  it("aplica a margem de lucro sobre o custo, arredondando só até o centavo", () => {
+    expect(composerPrice(29, 40)).toBe(40.6);
+    expect(composerPrice(12.35, 40)).toBe(17.29);
     expect(composerPrice(100, 0)).toBe(100);
     expect(composerPrice(100, -10)).toBe(100);
     expect(composerPrice(-5, 40)).toBe(0);

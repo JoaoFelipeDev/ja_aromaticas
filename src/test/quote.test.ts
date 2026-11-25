@@ -47,11 +47,19 @@ describe("orçamento", () => {
         { product_id: "", name: "  Velvet natalina  ", unit_price: 45.6, qty: 10 },
         { name: "", unit_price: 10, qty: 1 },
       ]),
-    ).toEqual([{ product_id: null, name: "Velvet natalina", unit_price: 46, qty: 10 }]);
+    ).toEqual([{ product_id: null, name: "Velvet natalina", unit_price: 45.6, qty: 10 }]);
     expect(
       quoteStockGaps([{ name: "Velvet natalina", qty: 10 }], [{ id: "ambar", stock: 0 }]),
     ).toEqual([]);
     expect(convertQuoteError("item sem produto")).toContain("item avulso");
+  });
+
+  it("mantém centavos no preço unitário (30 × 1,79 = 53,70)", () => {
+    const items = usableQuoteItems([
+      { product_id: "", name: "Item avulso", unit_price: 1.79, qty: 30 },
+    ]);
+    expect(items[0]?.unit_price).toBe(1.79);
+    expect(quoteTotals(items, 0, 0)).toEqual({ subtotal: 53.7, total: 53.7 });
   });
 });
 

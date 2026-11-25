@@ -37,6 +37,7 @@ import { notifyOrderUpdated } from "@/lib/orders";
 import { digitsOnly, isValidEmail, toWhatsAppPhone } from "@/lib/brazil";
 import { parseCampaigns, type CampaignSlide } from "@/lib/campaigns";
 import { isManualPaymentMethod } from "@/lib/admin/manual-payment";
+import { roundMoney } from "@/lib/admin/money";
 import { company as fallbackCompany } from "@/lib/site";
 
 const productSelect =
@@ -698,19 +699,26 @@ export const loadAdminConfig = createServerFn({ method: "GET" }).handler(async (
     }) as { title: string; subtitle: string },
     campaigns: parseCampaigns(map.get("campaigns")),
     rates: (rates ?? []) as ShippingRate[],
-    mercadoPago: await loadMercadoPagoStatus(supabase),
+    ...(await loadPaymentSecretStatus(supabase)),
   };
 });
 
-async function loadMercadoPagoStatus(
+async function loadPaymentSecretStatus(
   supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"],
 ) {
   const { data } = await supabase.from("payment_secrets").select("key, value");
   const map = new Map((data ?? []).map((row) => [row.key as string, String(row.value ?? "")]));
   return {
-    mode: map.get("mp_mode") === "test" ? ("test" as const) : ("prod" as const),
-    testTokenSet: Boolean(map.get("mp_access_token_test")?.trim()),
-    prodTokenSet: Boolean(map.get("mp_access_token_prod")?.trim()),
+    mercadoPago: {
+      mode: map.get("mp_mode") === "test" ? ("test" as const) : ("prod" as const),
+      testTokenSet: Boolean(map.get("mp_access_token_test")?.trim()),
+      prodTokenSet: Boolean(map.get("mp_access_token_prod")?.trim()),
+    },
+    melhorEnvio: {
+      mode: map.get("me_mode") === "sandbox" ? ("sandbox" as const) : ("prod" as const),
+      sandboxTokenSet: Boolean(map.get("me_access_token_sandbox")?.trim()),
+      prodTokenSet: Boolean(map.get("me_access_token_prod")?.trim()),
+    },
   };
 }
 
@@ -729,6 +737,11 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
         accessTokenTest: string;
         accessTokenProd: string;
       };
+      melhorEnvio: {
+        mode: "sandbox" | "prod";
+        accessTokenSandbox: string;
+        accessTokenProd: string;
+      };
     }) => input,
   )
   .handler(async ({ data }) => {
@@ -744,6 +757,7 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const secrets: { key: string; value: string; updated_at: string }[] = [
       { key: "mp_mode", value: data.mercadoPago.mode, updated_at: new Date().toISOString() },
+      { key: "me_mode", value: data.melhorEnvio.mode, updated_at: new Date().toISOString() },
     ];
     if (data.mercadoPago.accessTokenTest.trim()) {
       secrets.push({
@@ -756,6 +770,20 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
       secrets.push({
         key: "mp_access_token_prod",
         value: data.mercadoPago.accessTokenProd.trim(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    if (data.melhorEnvio.accessTokenSandbox.trim()) {
+      secrets.push({
+        key: "me_access_token_sandbox",
+        value: data.melhorEnvio.accessTokenSandbox.trim(),
+        updated_at: new Date().toISOString(),
+      });
+    }
+    if (data.melhorEnvio.accessTokenProd.trim()) {
+      secrets.push({
+        key: "me_access_token_prod",
+        value: data.melhorEnvio.accessTokenProd.trim(),
         updated_at: new Date().toISOString(),
       });
     }
@@ -969,9 +997,9 @@ export const saveQuote = createServerFn({ method: "POST" })
         state: data.state.trim().toUpperCase(),
         zip: digitsOnly(data.zip),
         note: data.note.trim() || null,
-        shipping_cost: Math.max(0, Math.round(data.shipping_cost)),
+        shipping_cost: Math.max(0, roundMoney(data.shipping_cost)),
         shipping_carrier: data.shipping_carrier,
-        discount: Math.max(0, Math.round(data.discount)),
+        discount: Math.max(0, roundMoney(data.discount)),
         valid_until: data.valid_until,
         subtotal: totals.subtotal,
         total: totals.total,

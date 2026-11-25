@@ -106,6 +106,11 @@ describe("assinatura Mercado Pago", () => {
     expect(paymentToOrderStatus("approved")).toBe("pago");
     expect(paymentToOrderStatus("rejected")).toBe("cancelado");
     expect(paymentToOrderStatus("expired")).toBe("cancelado");
+    expect(paymentToOrderStatus("cancelled")).toBe("cancelado");
+    expect(paymentToOrderStatus("refunded")).toBe("cancelado");
+    expect(paymentToOrderStatus("charged_back")).toBe("cancelado");
     expect(paymentToOrderStatus("pending")).toBe("aguardando_pagamento");
+    expect(paymentToOrderStatus("in_process")).toBe("aguardando_pagamento");
+    expect(paymentToOrderStatus("in_mediation")).toBe("aguardando_pagamento");
   });
 });

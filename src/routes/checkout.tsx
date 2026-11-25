@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Field, fieldClass, ShopFrame } from "@/components/shop/frame";
 import { useAuth } from "@/components/shop/auth";
 import { useCart } from "@/components/shop/cart";
@@ -9,7 +9,8 @@ import { fetchCep } from "@/lib/cep";
 import { previewCoupon } from "@/lib/coupon-server";
 import { checkoutTotal, type CouponQuote } from "@/lib/coupon";
 import { placeOrder } from "@/lib/orders";
-import { BRAZIL_STATES, ORIGIN, SHIPPING_CARRIERS, shippingForCarrier, type CarrierId } from "@/lib/shipping";
+import { BRAZIL_STATES, ORIGIN, type CarrierQuote, type ShippingOptionId } from "@/lib/shipping";
+import { quoteShipping } from "@/lib/shipping-server";
 import { useSite } from "@/components/shop/site";
 
 export const Route = createFileRoute("/checkout")({
@@ -37,18 +38,63 @@ function Checkout() {
   const [pending, setPending] = useState(false);
   const [couponCode, setCouponCode] = useState("");
   const [coupon, setCoupon] = useState<CouponQuote | null>(null);
-  const [carrier, setCarrier] = useState<CarrierId>("pac");
+  const [carrier, setCarrier] = useState<ShippingOptionId>("pac");
+  const [quotes, setQuotes] = useState<CarrierQuote[]>([]);
+  const [quoteSource, setQuoteSource] = useState<"melhor_envio" | "table" | null>(null);
+  const [quoting, setQuoting] = useState(false);
   const { freeShippingFrom, company } = useSite();
 
   const subtotal = items.reduce((sum, item) => sum + item.qty * item.product.price, 0);
-  const quotes = useMemo(
-    () => (state.length === 2 ? SHIPPING_CARRIERS.map((item) => shippingForCarrier(item.id, state, subtotal, freeShippingFrom)) : []),
-    [state, subtotal, freeShippingFrom],
-  );
-  const quote = quotes.find((item) => item.id === carrier) ?? null;
+  const quote = quotes.find((item) => item.id === carrier) ?? quotes[0] ?? null;
   const shipping = coupon?.freeShip ? 0 : (quote?.cost ?? 0);
   const total = checkoutTotal(subtotal, shipping, coupon?.discount ?? 0);
   const accountEmail = user?.email ?? "";
+
+  useEffect(() => {
+    if (quote && carrier !== quote.id) setCarrier(quote.id);
+  }, [quote, carrier]);
+
+  useEffect(() => {
+    const cep = digitsOnly(zip);
+    if (cep.length !== 8 || !items.length) {
+      setQuotes([]);
+      setQuoteSource(null);
+      return;
+    }
+    let active = true;
+    setQuoting(true);
+    void quoteShipping({
+      data: {
+        zip: cep,
+        state,
+        subtotal,
+        freeFrom: freeShippingFrom,
+        products: items.map((item) => ({
+          id: item.product.id,
+          qty: item.qty,
+          price: item.product.price,
+          category: item.product.category,
+        })),
+      },
+    })
+      .then((result) => {
+        if (!active) return;
+        setQuotes(result.quotes);
+        setQuoteSource(result.source);
+        if (result.quotes[0]) setCarrier(result.quotes[0].id);
+      })
+      .catch(() => {
+        if (!active) return;
+        setQuotes([]);
+        setQuoteSource(null);
+      })
+      .finally(() => {
+        if (active) setQuoting(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [zip, state, subtotal, freeShippingFrom, items]);
 
   const fillCep = async (value: string) => {
     const formatted = formatCep(value);
@@ -103,7 +149,7 @@ function Checkout() {
                 state,
                 zip,
                 items: items.map((item) => ({ product_id: item.product.id, qty: item.qty })),
-                shipping_carrier: carrier,
+                shipping_carrier: String(quote?.id ?? carrier),
                 ...(couponCode.trim() ? { coupon: couponCode } : {}),
               },
             }).then((result) => {
@@ -117,7 +163,17 @@ function Checkout() {
             }).catch((err: unknown) => {
               setPending(false);
               const message = err instanceof Error ? err.message : "";
-              setError(message.includes("estoque") ? "Algum item ficou sem estoque." : message.toLowerCase().includes("cupom") ? message : message.includes("dados") || message.includes("produto") || message.includes("indisponível") ? "Confira os dados e tente de novo." : "Não foi possível registrar o pedido.");
+              setError(
+                message.includes("estoque")
+                  ? "Algum item ficou sem estoque."
+                  : message.toLowerCase().includes("cupom")
+                    ? message
+                    : message.includes("Checkout rápido")
+                      ? "Checkout rápido indisponível neste ambiente (falta chave de servidor)."
+                      : message.includes("dados") || message.includes("produto")
+                        ? "Confira os dados e tente de novo."
+                        : "Não foi possível registrar o pedido.",
+              );
             });
           }}
         >
@@ -244,24 +300,44 @@ function Checkout() {
               </select>
             </Field>
           </div>
+          {quoting && (
+            <p className="text-xs text-muted-foreground">Consultando frete…</p>
+          )}
           {quotes.length > 0 && (
             <fieldset className="space-y-3">
               <legend className="text-[0.68rem] uppercase tracking-[0.18em] text-muted-foreground">Transportadora</legend>
               <p className="text-xs text-muted-foreground">
-                Sai de {company.originCity || ORIGIN.city}/{ORIGIN.state} · CEP {formatCep(company.originCep || ORIGIN.cep)}
+                Sai de {company.originCity || ORIGIN.city}/{ORIGIN.state} · CEP{" "}
+                {formatCep(company.originCep || ORIGIN.cep)}
+                {quoteSource === "melhor_envio" ? " · cotação Melhor Envio" : " · tabela da loja"}
               </p>
               {quotes.map((option) => {
                 const price = coupon?.freeShip ? 0 : option.cost;
+                const selected = (quote?.id ?? carrier) === option.id;
                 return (
-                  <label key={option.id} className={`flex cursor-pointer items-start justify-between gap-4 rounded-md border px-4 py-3 ${carrier === option.id ? "border-gold bg-gold/10" : "border-gold/20"}`}>
+                  <label
+                    key={option.id}
+                    className={`flex cursor-pointer items-start justify-between gap-4 rounded-md border px-4 py-3 ${selected ? "border-gold bg-gold/10" : "border-gold/20"}`}
+                  >
                     <span className="flex items-start gap-3">
-                      <input type="radio" name="carrier" className="mt-1" checked={carrier === option.id} onChange={() => setCarrier(option.id)} />
+                      <input
+                        type="radio"
+                        name="carrier"
+                        className="mt-1"
+                        checked={selected}
+                        onChange={() => setCarrier(option.id)}
+                      />
                       <span>
                         <span className="block text-sm">{option.name}</span>
-                        <span className="block text-xs text-muted-foreground">{SHIPPING_CARRIERS.find((item) => item.id === option.id)?.hint} · {option.daysMin} a {option.daysMax} dias úteis</span>
+                        <span className="block text-xs text-muted-foreground">
+                          {(option.hint ? `${option.hint} · ` : "") +
+                            `${option.daysMin} a ${option.daysMax} dias úteis`}
+                        </span>
                       </span>
                     </span>
-                    <span className="text-sm text-gold-deep">{price === 0 ? "Grátis" : formatBRL(price)}</span>
+                    <span className="text-sm text-gold-deep">
+                      {price === 0 ? "Grátis" : formatBRL(price)}
+                    </span>
                   </label>
                 );
               })}
