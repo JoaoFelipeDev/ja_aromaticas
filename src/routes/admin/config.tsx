@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
-import { AdminShell, Field, FileButton, fieldClass } from "@/components/admin/ui";
+import { AdminShell, Field, FileButton, MoneyInput, fieldClass } from "@/components/admin/ui";
 import { loadAdminConfig, saveAdminConfig, testMelhorEnvio } from "@/lib/admin/api";
 import { CAMPAIGN_LINKS, emptyCampaign, type CampaignSlide } from "@/lib/campaigns";
 import { productImageUrl } from "@/lib/catalog";
