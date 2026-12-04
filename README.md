@@ -31,4 +31,4 @@ Preencha `.env.local`. Operação do dia a dia: `OPERACAO.md`. Checklist de publ
 
 ## Autor
 
-João Felipe — [GitHub](https://github.com/JoaoFelipeDev) · [Portfólio](https://github.com/JoaoFelipeDev/screenshot-perfect)
+João Felipe — [GitHub](https://github.com/JoaoFelipeDev) · [Portfólio](https://github.com/JoaoFelipeDev/portfolio)
