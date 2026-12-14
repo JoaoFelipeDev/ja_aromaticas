@@ -48,6 +48,7 @@ import { Route as PedidoIdRouteImport } from './routes/pedido/$id'
 import { Route as ProdutoIdRouteImport } from './routes/produto/$id'
 import { Route as AdminOrcamentosIdRouteImport } from './routes/admin/orcamentos/$id'
 import { Route as AdminPedidosIdRouteImport } from './routes/admin/pedidos/$id'
+import { Route as AdminPedidosNovoRouteImport } from './routes/admin/pedidos/novo'
 import { Route as ApiLojaPedidoRouteImport } from './routes/api/loja/pedido'
 import { Route as ApiMercadopagoWebhookRouteImport } from './routes/api/mercadopago/webhook'
 
@@ -246,6 +247,11 @@ const AdminPedidosIdRoute = AdminPedidosIdRouteImport.update({
   path: '/$id',
   getParentRoute: () => AdminPedidosRoute,
 } as any)
+const AdminPedidosNovoRoute = AdminPedidosNovoRouteImport.update({
+  id: '/novo',
+  path: '/novo',
+  getParentRoute: () => AdminPedidosRoute,
+} as any)
 const ApiLojaPedidoRoute = ApiLojaPedidoRouteImport.update({
   id: '/api/loja/pedido',
   path: '/api/loja/pedido',
@@ -297,6 +303,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/admin/orcamentos/$id': typeof AdminOrcamentosIdRoute
   '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/admin/pedidos/novo': typeof AdminPedidosNovoRoute
   '/api/loja/pedido': typeof ApiLojaPedidoRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
 }
@@ -339,6 +346,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/admin/orcamentos/$id': typeof AdminOrcamentosIdRoute
   '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/admin/pedidos/novo': typeof AdminPedidosNovoRoute
   '/api/loja/pedido': typeof ApiLojaPedidoRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
 }
@@ -383,6 +391,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/admin/orcamentos/$id': typeof AdminOrcamentosIdRoute
   '/admin/pedidos/$id': typeof AdminPedidosIdRoute
+  '/admin/pedidos/novo': typeof AdminPedidosNovoRoute
   '/api/loja/pedido': typeof ApiLojaPedidoRoute
   '/api/mercadopago/webhook': typeof ApiMercadopagoWebhookRoute
 }
@@ -428,6 +437,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/orcamentos/$id'
     | '/admin/pedidos/$id'
+    | '/admin/pedidos/novo'
     | '/api/loja/pedido'
     | '/api/mercadopago/webhook'
   fileRoutesByTo: FileRoutesByTo
@@ -470,6 +480,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/orcamentos/$id'
     | '/admin/pedidos/$id'
+    | '/admin/pedidos/novo'
     | '/api/loja/pedido'
     | '/api/mercadopago/webhook'
   id:
@@ -513,6 +524,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/orcamentos/$id'
     | '/admin/pedidos/$id'
+    | '/admin/pedidos/novo'
     | '/api/loja/pedido'
     | '/api/mercadopago/webhook'
   fileRoutesById: FileRoutesById
@@ -823,6 +835,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminPedidosIdRouteImport
       parentRoute: typeof AdminPedidosRoute
     }
+    '/admin/pedidos/novo': {
+      id: '/admin/pedidos/novo'
+      path: '/novo'
+      fullPath: '/admin/pedidos/novo'
+      preLoaderRoute: typeof AdminPedidosNovoRouteImport
+      parentRoute: typeof AdminPedidosRoute
+    }
     '/api/loja/pedido': {
       id: '/api/loja/pedido'
       path: '/api/loja/pedido'
@@ -854,10 +873,12 @@ const AdminOrcamentosRouteWithChildren = AdminOrcamentosRoute._addFileChildren(
 
 interface AdminPedidosRouteChildren {
   AdminPedidosIdRoute: typeof AdminPedidosIdRoute
+  AdminPedidosNovoRoute: typeof AdminPedidosNovoRoute
 }
 
 const AdminPedidosRouteChildren: AdminPedidosRouteChildren = {
   AdminPedidosIdRoute: AdminPedidosIdRoute,
+  AdminPedidosNovoRoute: AdminPedidosNovoRoute,
 }
 
 const AdminPedidosRouteWithChildren = AdminPedidosRoute._addFileChildren(
@@ -929,13 +950,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

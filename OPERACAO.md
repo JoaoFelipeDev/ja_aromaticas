@@ -21,7 +21,7 @@ A sessão precisa ser renovada depois dessa marcação.
 | Página | Uso |
 | --- | --- |
 | `/admin` | Receita, custo, lucro, gastos, estoque investido e alertas |
-| `/admin/pedidos` | Status, rastreio, cancelamento (estoque volta sozinho) |
+| `/admin/pedidos` | Status, rastreio, cancelamento; **+ Novo pedido** para venda WhatsApp já paga (cai no Financeiro) |
 | `/admin/orcamentos` | Empresas que falam fora do site: itens, preço especial, envio e conversão em pedido |
 | `/admin/produtos` | Catálogo, fotos no bucket `produtos`, estoque e custo |
 | `/admin/insumos` | Insumos, categorias, unidades, ficha técnica e produção de lote (tudo com editar e apagar) |

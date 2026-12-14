@@ -571,6 +571,65 @@ export const updateOrderStatus = createServerFn({ method: "POST" })
     return true;
   });
 
+export type AdminOrderItemInput = {
+  product_id?: string | null;
+  name: string;
+  unit_price: number;
+  qty: number;
+};
+
+export type AdminOrderInput = {
+  customer_name: string;
+  phone?: string;
+  email?: string;
+  payment_method: string;
+  shipping_cost?: number;
+  items: AdminOrderItemInput[];
+};
+
+export const createAdminOrder = createServerFn({ method: "POST" })
+  .validator((input: AdminOrderInput) => input)
+  .handler(async ({ data }) => {
+    const { supabase } = await requireAdmin();
+    const name = data.customer_name.trim();
+    if (!name) throw new Error("Informe o nome da cliente.");
+    if (!isManualPaymentMethod(data.payment_method)) {
+      throw new Error("Escolha como a cliente pagou (Pix, dinheiro ou transferência).");
+    }
+    const items = data.items
+      .map((item) => ({
+        product_id: item.product_id?.trim() || null,
+        name: item.name.trim(),
+        unit_price: Math.max(0, Math.round(item.unit_price)),
+        qty: Math.max(1, Math.round(item.qty)),
+      }))
+      .filter((item) => item.name && item.qty > 0);
+    if (!items.length) throw new Error("Inclua ao menos um item.");
+    const email = data.email?.trim() ? data.email.trim().toLowerCase() : "";
+    if (email && !isValidEmail(email)) throw new Error("E-mail inválido.");
+    const { data: orderId, error } = await supabase.rpc("create_admin_order", {
+      p_customer_name: name,
+      p_phone: data.phone?.trim() ?? "",
+      p_email: email,
+      p_payment_method: data.payment_method,
+      p_shipping_cost: Math.max(0, Math.round(data.shipping_cost ?? 0)),
+      p_items: items,
+    });
+    if (error || typeof orderId !== "string") {
+      const raw = error?.message ?? "Não criou o pedido.";
+      if (raw.includes("informe o nome")) throw new Error("Informe o nome da cliente.");
+      if (raw.includes("como a cliente pagou")) {
+        throw new Error("Escolha como a cliente pagou (Pix, dinheiro ou transferência).");
+      }
+      if (raw.includes("ao menos um item") || raw.includes("item inválido")) {
+        throw new Error("Inclua ao menos um item com nome e quantidade.");
+      }
+      if (raw.includes("produto indisponível")) throw new Error(raw);
+      throw new Error(raw);
+    }
+    return orderId;
+  });
+
 export const loadCoupons = createServerFn({ method: "GET" }).handler(async () => {
   const { supabase } = await requireAdmin();
   const { data, error } = await supabase
