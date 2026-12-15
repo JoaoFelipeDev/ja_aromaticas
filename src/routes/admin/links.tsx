@@ -3,6 +3,7 @@ import { ChevronDown, ChevronUp } from "lucide-react";
 import { useState } from "react";
 import { AdminShell, Field, fieldClass } from "@/components/admin/ui";
 import { loadAdminLinksPage, saveAdminLinksPage } from "@/lib/admin/api";
+import { whatsAppMeUrl } from "@/lib/brazil";
 import {
   LINKS_DESTINATION_OPTIONS,
   LINKS_INSTAGRAM,
@@ -36,12 +37,44 @@ function destinationSelectValue(href: string) {
     : "custom";
 }
 
+function isSocialItem(item: LinksPageItem) {
+  return item.icon === "whatsapp" || item.icon === "instagram" || item.id === "whatsapp" || item.id === "instagram";
+}
+
+/** Expande sentinelas para URLs editáveis no formulário. */
+function expandSocialHrefs(
+  config: LinksPageConfig,
+  company: { whatsapp: string; instagram: string },
+): LinksPageConfig {
+  return {
+    ...config,
+    items: config.items.map((item) => {
+      if (item.href === LINKS_WHATSAPP) {
+        return {
+          ...item,
+          href: whatsAppMeUrl(company.whatsapp) ?? "https://wa.me/",
+        };
+      }
+      if (item.href === LINKS_INSTAGRAM) {
+        return {
+          ...item,
+          href: company.instagram?.trim() || "https://instagram.com/",
+        };
+      }
+      return item;
+    }),
+  };
+}
+
 function AdminLinksPage() {
   const initial = Route.useLoaderData();
-  const [form, setForm] = useState<LinksPageConfig>(initial);
+  const [form, setForm] = useState<LinksPageConfig>(() =>
+    expandSocialHrefs(initial.linksPage, initial.company),
+  );
   const [customHrefs, setCustomHrefs] = useState<Record<string, string>>(() => {
+    const expanded = expandSocialHrefs(initial.linksPage, initial.company);
     const map: Record<string, string> = {};
-    for (const item of initial.items) {
+    for (const item of expanded.items) {
       if (!LINKS_DESTINATION_OPTIONS.some((option) => option.value === item.href)) {
         map[item.id] = item.href;
       }
@@ -66,6 +99,15 @@ function AdminLinksPage() {
     }));
   };
 
+  const applyCompanySocial = (index: number, kind: "whatsapp" | "instagram") => {
+    const href =
+      kind === "whatsapp"
+        ? whatsAppMeUrl(initial.company.whatsapp) ?? "https://wa.me/"
+        : initial.company.instagram?.trim() || "https://instagram.com/";
+    setCustomHrefs((current) => ({ ...current, [form.items[index]?.id ?? kind]: href }));
+    patchItem(index, { href });
+  };
+
   return (
     <AdminShell title="Página de Links">
       <p className="max-w-2xl text-sm text-muted-foreground">
@@ -73,11 +115,12 @@ function AdminLinksPage() {
         <Link to="/links" className="text-gold-deep underline-offset-2 hover:underline">
           /links
         </Link>
-        . WhatsApp e Instagram da loja ficam em{" "}
+        . Nos botões de WhatsApp e Instagram você cola o link completo (wa.me ou perfil). O número
+        padrão da loja continua em{" "}
         <Link to="/admin/config" className="text-gold-deep underline-offset-2 hover:underline">
           Configurações
         </Link>
-        ; use os destinos “WhatsApp/Instagram da loja” para não duplicar.
+        .
       </p>
 
       <form
@@ -94,7 +137,7 @@ function AdminLinksPage() {
           setErrors([]);
           void saveAdminLinksPage({ data: checked.value })
             .then((saved) => {
-              setForm(saved);
+              setForm(expandSocialHrefs(saved, initial.company));
               setMessage("Página de links salva.");
             })
             .catch((err: unknown) => {
@@ -150,11 +193,12 @@ function AdminLinksPage() {
         <section className="space-y-4 rounded-lg border border-gold/20 p-5">
           <h2 className="font-serif text-2xl">Links</h2>
           <p className="text-sm text-muted-foreground">
-            O primeiro tipo “card” é o bloco alto da loja; os demais são botões. Use subir/descer
-            para a ordem.
+            O card alto é a loja; os demais são botões. WhatsApp e Instagram: edite o link de destino
+            abaixo de cada um.
           </p>
           <ul className="space-y-3">
             {form.items.map((item, index) => {
+              const social = isSocialItem(item);
               const selectValue = destinationSelectValue(item.href);
               return (
                 <li key={item.id} className="rounded-md border border-gold/20 p-4">
@@ -183,53 +227,116 @@ function AdminLinksPage() {
                             <option value="nao">Ocultar</option>
                           </select>
                         </Field>
-                        <Field label="Destino">
-                          <select
-                            className={fieldClass}
-                            value={selectValue}
-                            onChange={(event) => {
-                              const value = event.target.value;
-                              if (value === "custom") {
-                                const custom = customHrefs[item.id] || "https://";
-                                patchItem(index, { href: custom });
-                                return;
+
+                        {social ? (
+                          <div className="space-y-2 md:col-span-2">
+                            <Field
+                              label={
+                                item.icon === "whatsapp" || item.id === "whatsapp"
+                                  ? "Link do WhatsApp"
+                                  : "Link do Instagram"
                               }
-                              patchItem(index, { href: value });
-                            }}
-                          >
-                            {LINKS_DESTINATION_OPTIONS.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                            <option value="custom">URL personalizada…</option>
-                          </select>
-                        </Field>
-                        {selectValue === "custom" && (
-                          <Field label="URL ou rota">
-                            <input
-                              className={fieldClass}
-                              placeholder="https://… ou /rota"
-                              value={item.href}
-                              onChange={(event) => {
-                                const href = event.target.value;
-                                setCustomHrefs((current) => ({ ...current, [item.id]: href }));
-                                patchItem(index, { href });
-                              }}
-                            />
+                            >
+                              <input
+                                className={fieldClass}
+                                type="url"
+                                placeholder={
+                                  item.icon === "whatsapp" || item.id === "whatsapp"
+                                    ? "https://wa.me/55…"
+                                    : "https://instagram.com/…"
+                                }
+                                value={item.href}
+                                onChange={(event) => {
+                                  const href = event.target.value;
+                                  setCustomHrefs((current) => ({
+                                    ...current,
+                                    [item.id]: href,
+                                  }));
+                                  patchItem(index, { href });
+                                }}
+                              />
+                            </Field>
                             {item.href && !isValidLinksHref(item.href) && (
-                              <p className="mt-1 text-xs text-rose-700">
-                                Use /rota interna ou http(s)://…
+                              <p className="text-xs text-rose-700">
+                                Use um link http(s):// completo (ex.: https://wa.me/55… ou
+                                https://instagram.com/…).
                               </p>
                             )}
-                          </Field>
-                        )}
-                        {(item.href === LINKS_WHATSAPP || item.href === LINKS_INSTAGRAM) && (
-                          <p className="text-xs text-muted-foreground md:col-span-2">
-                            {item.href === LINKS_WHATSAPP
-                              ? "Abre o WhatsApp cadastrado em Configurações."
-                              : "Abre o Instagram cadastrado em Configurações."}
-                          </p>
+                            <button
+                              type="button"
+                              className="text-left text-xs text-gold-deep underline-offset-2 hover:underline"
+                              onClick={() =>
+                                applyCompanySocial(
+                                  index,
+                                  item.icon === "instagram" || item.id === "instagram"
+                                    ? "instagram"
+                                    : "whatsapp",
+                                )
+                              }
+                            >
+                              Usar o{" "}
+                              {item.icon === "instagram" || item.id === "instagram"
+                                ? "Instagram"
+                                : "WhatsApp"}{" "}
+                              das Configurações
+                              {item.icon === "whatsapp" || item.id === "whatsapp"
+                                ? ` (${initial.company.whatsappDisplay})`
+                                : initial.company.instagram
+                                  ? ` (${initial.company.instagram})`
+                                  : ""}
+                            </button>
+                          </div>
+                        ) : (
+                          <>
+                            <Field label="Destino">
+                              <select
+                                className={fieldClass}
+                                value={selectValue}
+                                onChange={(event) => {
+                                  const value = event.target.value;
+                                  if (value === "custom") {
+                                    const custom = customHrefs[item.id] || "https://";
+                                    patchItem(index, { href: custom });
+                                    return;
+                                  }
+                                  patchItem(index, { href: value });
+                                }}
+                              >
+                                {LINKS_DESTINATION_OPTIONS.filter(
+                                  (option) =>
+                                    option.value !== LINKS_WHATSAPP &&
+                                    option.value !== LINKS_INSTAGRAM,
+                                ).map((option) => (
+                                  <option key={option.value} value={option.value}>
+                                    {option.label}
+                                  </option>
+                                ))}
+                                <option value="custom">URL personalizada…</option>
+                              </select>
+                            </Field>
+                            {selectValue === "custom" && (
+                              <Field label="URL ou rota">
+                                <input
+                                  className={fieldClass}
+                                  placeholder="https://… ou /rota"
+                                  value={item.href}
+                                  onChange={(event) => {
+                                    const href = event.target.value;
+                                    setCustomHrefs((current) => ({
+                                      ...current,
+                                      [item.id]: href,
+                                    }));
+                                    patchItem(index, { href });
+                                  }}
+                                />
+                                {item.href && !isValidLinksHref(item.href) && (
+                                  <p className="mt-1 text-xs text-rose-700">
+                                    Use /rota interna ou http(s)://…
+                                  </p>
+                                )}
+                              </Field>
+                            )}
+                          </>
                         )}
                       </div>
                     </div>

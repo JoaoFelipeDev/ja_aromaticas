@@ -780,10 +780,21 @@ export const loadAdminLinksPage = createServerFn({ method: "GET" }).handler(asyn
   const { data, error } = await supabase
     .from("site_settings")
     .select("key, value")
-    .eq("key", "links_page")
-    .maybeSingle();
+    .in("key", ["links_page", "company"]);
   if (error) throw new Error(error.message);
-  return parseLinksPage(data?.value);
+  const map = new Map((data ?? []).map((row) => [row.key as string, row.value]));
+  const companyRaw = (map.get("company") ?? {}) as Partial<CompanySettings>;
+  const companyMerged = { ...fallbackCompany, ...companyRaw };
+  const whatsapp =
+    toWhatsAppPhone(companyMerged.whatsapp) ?? companyMerged.whatsapp;
+  return {
+    linksPage: parseLinksPage(map.get("links_page")),
+    company: {
+      whatsapp,
+      instagram: companyMerged.instagram,
+      whatsappDisplay: formatWhatsAppDisplay(whatsapp),
+    },
+  };
 });
 
 export const saveAdminLinksPage = createServerFn({ method: "POST" })
