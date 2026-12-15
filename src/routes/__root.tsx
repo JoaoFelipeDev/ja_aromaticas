@@ -11,6 +11,10 @@ import {
 } from "@tanstack/react-router";
 import { type ReactNode } from "react";
 
+// Side-effect: CSS entra no manifesto do Start (SSR / Early Hints / inlineCss).
+// ?url: <link> explícito no head — fallback se o manifesto atrasar.
+// package.json marca **/*.css como sideEffects (antes era false e podia dropar CSS no prod).
+import "../styles.css";
 import appCss from "../styles.css?url";
 import { CartProvider } from "@/components/shop/cart";
 import { AuthProvider } from "@/components/shop/auth";

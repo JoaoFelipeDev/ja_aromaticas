@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { benefits as fallbackBenefits, testimonials as fallbackTestimonials } from "@/data/mock";
 import { pages } from "@/lib/content-pages";
 import { parseCampaigns, type CampaignSlide } from "@/lib/campaigns";
+import { defaultLinksPage, parseLinksPage, type LinksPageConfig } from "@/lib/links-page";
 import { company as fallbackCompany } from "@/lib/site";
 import { FREE_SHIPPING_FROM } from "@/lib/shipping";
 import type { CompanySettings, SiteContent, Testimonial } from "@/lib/admin/types";
@@ -15,6 +16,7 @@ export type StorefrontContent = {
   mpFeePercent: number;
   hero: { title: string; subtitle: string };
   campaigns: CampaignSlide[];
+  linksPage: LinksPageConfig;
   benefits: Array<{ title: string; text: string; icon: string }>;
   kits: { title: string; description: string; body: string };
   testimonials: Array<{ name: string; city: string; text: string }>;
@@ -30,6 +32,7 @@ export const fallbackStorefront: StorefrontContent = {
     subtitle: "Velas de perfumaria artesanal, envoltas em ouro e afeto.",
   },
   campaigns: [],
+  linksPage: { ...defaultLinksPage, seals: [...defaultLinksPage.seals], items: [...defaultLinksPage.items] },
   benefits: [...fallbackBenefits],
   kits: {
     title: "Kits presente",
@@ -134,6 +137,7 @@ async function loadSettings() {
       subtitle: asString(heroRaw["subtitle"], defaultHero.subtitle),
     },
     campaigns: parseCampaigns(map.get("campaigns")),
+    linksPage: parseLinksPage(map.get("links_page")),
     benefits: benefits.length ? benefits : [...fallbackBenefits],
     kits: {
       title: kitsRaw?.title || "Kits presente",
@@ -151,6 +155,22 @@ export const fetchStorefront = createServerFn({ method: "GET" }).handler(async (
     return await loadSettings();
   } catch {
     return fallbackStorefront;
+  }
+});
+
+/** Só o necessário para /links no SSR — mesma fonte site_settings que o storefront. */
+export const fetchLinksPage = createServerFn({ method: "GET" }).handler(async () => {
+  try {
+    const storefront = await loadSettings();
+    return {
+      company: storefront.company,
+      linksPage: storefront.linksPage,
+    };
+  } catch {
+    return {
+      company: fallbackStorefront.company,
+      linksPage: fallbackStorefront.linksPage,
+    };
   }
 });
 

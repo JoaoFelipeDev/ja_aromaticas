@@ -11,7 +11,11 @@ export default defineConfig({
     tsConfigPaths(),
     tailwindcss(),
     tanstackStart({
-      server: { entry: "server" },
+      server: {
+        entry: "server",
+        // CSS do manifesto no HTML inicial (além do <link> via ?url) — evita página sem estilo se o asset atrasar.
+        build: { inlineCss: true },
+      },
     }),
     viteReact(),
     nitro(),

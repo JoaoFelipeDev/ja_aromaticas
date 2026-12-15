@@ -138,6 +138,7 @@ const links = [
   { to: "/admin/financeiro", label: "Financeiro" },
   { to: "/admin/cupons", label: "Cupons" },
   { to: "/admin/conteudo", label: "Conteúdo" },
+  { to: "/admin/links", label: "Página de Links" },
   { to: "/admin/config", label: "Configurações" },
 ] as const;
 

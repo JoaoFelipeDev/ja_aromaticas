@@ -12,11 +12,18 @@ import type { ReactNode } from "react";
 import logo from "@/assets/logo.png";
 import hero1 from "@/assets/hero-1.jpg";
 import life1 from "@/assets/life-1.jpg";
-import { useSite } from "@/components/shop/site";
+import { fetchLinksPage } from "@/lib/cms";
+import {
+  defaultLinksPage,
+  isExternalLinksHref,
+  resolveLinksHref,
+  type LinksItemIcon,
+  type LinksPageItem,
+  type LinksSealIcon,
+} from "@/lib/links-page";
 import { siteUrl } from "@/lib/site";
 
 const PAGE_TITLE = "JS Aromas — Velas de perfumaria artesanal";
-const PAGE_DESCRIPTION = "Velas de perfumaria artesanal, envoltas em ouro e afeto.";
 
 function absoluteAsset(path: string) {
   if (path.startsWith("http://") || path.startsWith("https://")) return path;
@@ -24,15 +31,18 @@ function absoluteAsset(path: string) {
 }
 
 export const Route = createFileRoute("/links")({
-  head: () => {
+  loader: () => fetchLinksPage(),
+  head: ({ loaderData }) => {
     const ogImage = absoluteAsset(hero1);
+    const description =
+      loaderData?.linksPage?.slogan?.trim() || defaultLinksPage.slogan;
     return {
       meta: [
         { title: PAGE_TITLE },
-        { name: "description", content: PAGE_DESCRIPTION },
+        { name: "description", content: description },
         { property: "og:type", content: "website" },
         { property: "og:title", content: PAGE_TITLE },
-        { property: "og:description", content: PAGE_DESCRIPTION },
+        { property: "og:description", content: description },
         { property: "og:image", content: ogImage },
       ],
       links: [{ rel: "icon", type: "image/png", href: "/favicon.png" }],
@@ -69,29 +79,100 @@ function LucideTileIcon({ Icon }: { Icon: LucideIcon }) {
   return <Icon strokeWidth={1.6} aria-hidden />;
 }
 
-type LinkButtonProps = {
-  label: string;
-  icon: ReactNode;
-  to?: "/" | "/sobre";
-  href?: string;
+const ITEM_ICONS: Record<LinksItemIcon, ReactNode> = {
+  cart: <LucideTileIcon Icon={ShoppingCart} />,
+  whatsapp: <WhatsAppIcon />,
+  flame: <LucideTileIcon Icon={Flame} />,
+  instagram: <LucideTileIcon Icon={Instagram} />,
+  leaf: <LucideTileIcon Icon={Leaf} />,
 };
 
-function LinkButton({ label, icon, to, href }: LinkButtonProps) {
-  const content = (
+const SEAL_ICONS: Record<LinksSealIcon, LucideIcon> = {
+  card: CreditCard,
+  truck: Truck,
+};
+
+function StoreCard({
+  item,
+  href,
+}: {
+  item: LinksPageItem;
+  href: string;
+}) {
+  const className =
+    "js-link-tile flex min-h-[160px] w-full flex-col items-center justify-center gap-[15px] py-[15px] no-underline";
+  const body = (
     <>
-      <TileIcon>{icon}</TileIcon>
-      <span>{label}</span>
+      <div
+        className="flex h-[94px] w-[270px] max-w-full items-center gap-2 overflow-hidden bg-js-bg/40 px-2"
+        style={{ borderRadius: "var(--js-radius-image)" }}
+      >
+        <img src={logo} alt="" className="h-14 w-14 shrink-0 object-contain" />
+        <div className="min-w-0 flex-1 text-left">
+          <p className="text-[13px] font-normal uppercase tracking-[0.12em] text-js-text">
+            JS AROMAS
+          </p>
+          <p className="mt-0.5 text-[10px] font-normal leading-snug text-js-slogan">
+            A arte de perfumar momentos
+          </p>
+        </div>
+        <img
+          src={life1}
+          alt="Vela aromática artesanal"
+          className="h-[70px] w-[58px] shrink-0 object-cover"
+          style={{ borderRadius: "var(--js-radius-image)" }}
+        />
+      </div>
+      <div className="flex items-center justify-center gap-5 text-[12px] font-normal text-js-text">
+        <ShoppingCart className="h-5 w-5 shrink-0" strokeWidth={1.6} aria-hidden />
+        <span>{item.label}</span>
+      </div>
     </>
   );
 
-  if (href) {
+  if (isExternalLinksHref(href)) {
+    return (
+      <a
+        href={href}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={className}
+        aria-label={item.label}
+      >
+        {body}
+      </a>
+    );
+  }
+
+  return (
+    <Link to={href as "/"} className={className} aria-label={item.label}>
+      {body}
+    </Link>
+  );
+}
+
+function LinkButton({
+  item,
+  href,
+}: {
+  item: LinksPageItem;
+  href: string;
+}) {
+  const content = (
+    <>
+      <TileIcon>{ITEM_ICONS[item.icon] ?? ITEM_ICONS.cart}</TileIcon>
+      <span>{item.label}</span>
+    </>
+  );
+
+  if (isExternalLinksHref(href)) {
     return (
       <a
         href={href}
         target="_blank"
         rel="noopener noreferrer"
         className={TILE_BTN}
-        aria-label={label}
+        aria-label={item.label}
       >
         {content}
       </a>
@@ -99,16 +180,22 @@ function LinkButton({ label, icon, to, href }: LinkButtonProps) {
   }
 
   return (
-    <Link to={to ?? "/"} className={TILE_BTN} aria-label={label}>
+    <Link to={href as "/"} className={TILE_BTN} aria-label={item.label}>
       {content}
     </Link>
   );
 }
 
 function LinksPage() {
-  const { company } = useSite();
-  // Mesmo padrão do rodapé da loja (sem mensagem pré-preenchida no site).
-  const whatsappHref = `https://wa.me/${company.whatsapp}`;
+  const { company, linksPage } = Route.useLoaderData();
+  const config = linksPage ?? defaultLinksPage;
+  const slogan = config.slogan || defaultLinksPage.slogan;
+  const seals = (config.seals?.length ? config.seals : defaultLinksPage.seals).filter(
+    (seal) => seal.visible,
+  );
+  const items = (config.items?.length ? config.items : defaultLinksPage.items).filter(
+    (item) => item.visible,
+  );
 
   return (
     <div className="relative isolate min-h-dvh overflow-x-hidden bg-js-bg font-js-links text-js-text antialiased">
@@ -129,7 +216,7 @@ function LinksPage() {
             className="h-[104px] w-[105px] shrink-0 object-contain"
           />
           <p className="w-[161px] max-w-[45%] shrink-0 self-center text-left text-[12px] font-normal leading-snug text-js-slogan">
-            Velas de perfumaria artesanal, envoltas em ouro e afeto.
+            {slogan}
           </p>
         </header>
 
@@ -139,87 +226,46 @@ function LinksPage() {
           aria-hidden
         />
 
-        <ul className="mt-5 flex list-none items-start justify-center gap-6 p-0 sm:gap-8">
-          <li className="flex max-w-[140px] flex-col items-center gap-2 text-center">
-            <CreditCard
-              className="h-5 w-5 text-js-seal-icon sm:h-6 sm:w-6"
-              strokeWidth={1.5}
-              aria-hidden
-            />
-            <p className="text-[12px] font-normal leading-snug text-js-seal">
-              Parcelamos em até 6x
-            </p>
-          </li>
-          <li className="flex max-w-[140px] flex-col items-center gap-2 text-center">
-            <Truck
-              className="h-5 w-5 text-js-seal-icon sm:h-6 sm:w-6"
-              strokeWidth={1.5}
-              aria-hidden
-            />
-            <p className="text-[12px] font-normal leading-snug text-js-seal">
-              Entregamos para
-              <br />
-              todo o Brasil
-            </p>
-          </li>
-        </ul>
+        {seals.length > 0 && (
+          <ul className="mt-5 flex list-none items-start justify-center gap-6 p-0 sm:gap-8">
+            {seals.map((seal) => {
+              const Icon = SEAL_ICONS[seal.icon] ?? CreditCard;
+              const lines = seal.text.split("\n");
+              return (
+                <li
+                  key={seal.id}
+                  className="flex max-w-[140px] flex-col items-center gap-2 text-center"
+                >
+                  <Icon
+                    className="h-5 w-5 text-js-seal-icon sm:h-6 sm:w-6"
+                    strokeWidth={1.5}
+                    aria-hidden
+                  />
+                  <p className="text-[12px] font-normal leading-snug text-js-seal">
+                    {lines.map((line, index) => (
+                      <span key={`${seal.id}-${index}`}>
+                        {index > 0 && <br />}
+                        {line}
+                      </span>
+                    ))}
+                  </p>
+                </li>
+              );
+            })}
+          </ul>
+        )}
 
-        <nav className="mt-6 flex flex-col gap-[26px]" aria-label="Links JS Aromas">
-          <Link
-            to="/"
-            className="js-link-tile flex min-h-[160px] w-full flex-col items-center justify-center gap-[15px] py-[15px] no-underline"
-            aria-label="Conheça Nossa Loja"
-          >
-            <div
-              className="flex h-[94px] w-[270px] max-w-full items-center gap-2 overflow-hidden bg-js-bg/40 px-2"
-              style={{ borderRadius: "var(--js-radius-image)" }}
-            >
-              <img
-                src={logo}
-                alt=""
-                className="h-14 w-14 shrink-0 object-contain"
-              />
-              <div className="min-w-0 flex-1 text-left">
-                <p className="text-[13px] font-normal uppercase tracking-[0.12em] text-js-text">
-                  JS AROMAS
-                </p>
-                <p className="mt-0.5 text-[10px] font-normal leading-snug text-js-slogan">
-                  A arte de perfumar momentos
-                </p>
-              </div>
-              <img
-                src={life1}
-                alt="Vela aromática artesanal"
-                className="h-[70px] w-[58px] shrink-0 object-cover"
-                style={{ borderRadius: "var(--js-radius-image)" }}
-              />
-            </div>
-            <div className="flex items-center justify-center gap-5 text-[12px] font-normal text-js-text">
-              <ShoppingCart className="h-5 w-5 shrink-0" strokeWidth={1.6} aria-hidden />
-              <span>Conheça Nossa Loja</span>
-            </div>
-          </Link>
-
-          <LinkButton
-            label="Comprar Pelo WhatsApp"
-            icon={<WhatsAppIcon />}
-            href={whatsappHref}
-          />
-          <LinkButton
-            label="Mais Vendidos"
-            icon={<LucideTileIcon Icon={Flame} />}
-            to="/"
-          />
-          <LinkButton
-            label="Instagram"
-            icon={<LucideTileIcon Icon={Instagram} />}
-            href={company.instagram}
-          />
-          <LinkButton
-            label="Sobre a JS Aromas"
-            icon={<LucideTileIcon Icon={Leaf} />}
-            to="/sobre"
-          />
+        <nav
+          className={`flex flex-col gap-[26px] ${seals.length > 0 ? "mt-6" : "mt-8"}`}
+          aria-label="Links JS Aromas"
+        >
+          {items.map((item) => {
+            const href = resolveLinksHref(item.href, company);
+            if (item.variant === "card") {
+              return <StoreCard key={item.id} item={item} href={href} />;
+            }
+            return <LinkButton key={item.id} item={item} href={href} />;
+          })}
         </nav>
       </div>
     </div>

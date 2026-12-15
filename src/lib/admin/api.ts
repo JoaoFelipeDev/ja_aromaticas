@@ -35,6 +35,11 @@ import { createCheckoutPreference } from "@/lib/mercadopago";
 import { notifyOrderUpdated } from "@/lib/orders";
 import { digitsOnly, isValidEmail, toWhatsAppPhone } from "@/lib/brazil";
 import { parseCampaigns, type CampaignSlide } from "@/lib/campaigns";
+import {
+  parseLinksPage,
+  validateLinksPage,
+  type LinksPageConfig,
+} from "@/lib/links-page";
 import { isManualPaymentMethod } from "@/lib/admin/manual-payment";
 import { roundMoney } from "@/lib/admin/money";
 import { company as fallbackCompany } from "@/lib/site";
@@ -753,9 +758,34 @@ export const loadAdminConfig = createServerFn({ method: "GET" }).handler(async (
       subtitle: "Velas de perfumaria artesanal, envoltas em ouro e afeto.",
     }) as { title: string; subtitle: string },
     campaigns: parseCampaigns(map.get("campaigns")),
+    linksPage: parseLinksPage(map.get("links_page")),
     ...(await loadPaymentSecretStatus(supabase)),
   };
 });
+
+export const loadAdminLinksPage = createServerFn({ method: "GET" }).handler(async () => {
+  const { supabase } = await requireAdmin();
+  const { data, error } = await supabase
+    .from("site_settings")
+    .select("key, value")
+    .eq("key", "links_page")
+    .maybeSingle();
+  if (error) throw new Error(error.message);
+  return parseLinksPage(data?.value);
+});
+
+export const saveAdminLinksPage = createServerFn({ method: "POST" })
+  .validator((input: LinksPageConfig) => input)
+  .handler(async ({ data }) => {
+    const checked = validateLinksPage(data);
+    if (!checked.ok) throw new Error(checked.errors.join(" "));
+    const { supabase } = await requireAdmin();
+    const { error } = await supabase
+      .from("site_settings")
+      .upsert([{ key: "links_page", value: checked.value }]);
+    if (error) throw new Error(error.message);
+    return checked.value;
+  });
 
 async function loadPaymentSecretStatus(
   supabase: Awaited<ReturnType<typeof requireAdmin>>["supabase"],

@@ -40,6 +40,7 @@ import { Route as AdminConteudoRouteImport } from './routes/admin/conteudo'
 import { Route as AdminCuponsRouteImport } from './routes/admin/cupons'
 import { Route as AdminFinanceiroRouteImport } from './routes/admin/financeiro'
 import { Route as AdminInsumosRouteImport } from './routes/admin/insumos'
+import { Route as AdminLinksRouteImport } from './routes/admin/links'
 import { Route as AdminOrcamentosRouteImport } from './routes/admin/orcamentos'
 import { Route as AdminPedidosRouteImport } from './routes/admin/pedidos'
 import { Route as AdminProdutosRouteImport } from './routes/admin/produtos'
@@ -208,6 +209,11 @@ const AdminInsumosRoute = AdminInsumosRouteImport.update({
   path: '/insumos',
   getParentRoute: () => AdminRouteRoute,
 } as any)
+const AdminLinksRoute = AdminLinksRouteImport.update({
+  id: '/links',
+  path: '/links',
+  getParentRoute: () => AdminRouteRoute,
+} as any)
 const AdminOrcamentosRoute = AdminOrcamentosRouteImport.update({
   id: '/orcamentos',
   path: '/orcamentos',
@@ -300,6 +306,7 @@ export interface FileRoutesByFullPath {
   '/admin/cupons': typeof AdminCuponsRoute
   '/admin/financeiro': typeof AdminFinanceiroRoute
   '/admin/insumos': typeof AdminInsumosRoute
+  '/admin/links': typeof AdminLinksRoute
   '/admin/orcamentos': typeof AdminOrcamentosRouteWithChildren
   '/admin/pedidos': typeof AdminPedidosRouteWithChildren
   '/admin/produtos': typeof AdminProdutosRoute
@@ -344,6 +351,7 @@ export interface FileRoutesByTo {
   '/admin/cupons': typeof AdminCuponsRoute
   '/admin/financeiro': typeof AdminFinanceiroRoute
   '/admin/insumos': typeof AdminInsumosRoute
+  '/admin/links': typeof AdminLinksRoute
   '/admin/orcamentos': typeof AdminOrcamentosRouteWithChildren
   '/admin/pedidos': typeof AdminPedidosRouteWithChildren
   '/admin/produtos': typeof AdminProdutosRoute
@@ -390,6 +398,7 @@ export interface FileRoutesById {
   '/admin/cupons': typeof AdminCuponsRoute
   '/admin/financeiro': typeof AdminFinanceiroRoute
   '/admin/insumos': typeof AdminInsumosRoute
+  '/admin/links': typeof AdminLinksRoute
   '/admin/orcamentos': typeof AdminOrcamentosRouteWithChildren
   '/admin/pedidos': typeof AdminPedidosRouteWithChildren
   '/admin/produtos': typeof AdminProdutosRoute
@@ -437,6 +446,7 @@ export interface FileRouteTypes {
     | '/admin/cupons'
     | '/admin/financeiro'
     | '/admin/insumos'
+    | '/admin/links'
     | '/admin/orcamentos'
     | '/admin/pedidos'
     | '/admin/produtos'
@@ -481,6 +491,7 @@ export interface FileRouteTypes {
     | '/admin/cupons'
     | '/admin/financeiro'
     | '/admin/insumos'
+    | '/admin/links'
     | '/admin/orcamentos'
     | '/admin/pedidos'
     | '/admin/produtos'
@@ -526,6 +537,7 @@ export interface FileRouteTypes {
     | '/admin/cupons'
     | '/admin/financeiro'
     | '/admin/insumos'
+    | '/admin/links'
     | '/admin/orcamentos'
     | '/admin/pedidos'
     | '/admin/produtos'
@@ -792,6 +804,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminInsumosRouteImport
       parentRoute: typeof AdminRouteRoute
     }
+    '/admin/links': {
+      id: '/admin/links'
+      path: '/links'
+      fullPath: '/admin/links'
+      preLoaderRoute: typeof AdminLinksRouteImport
+      parentRoute: typeof AdminRouteRoute
+    }
     '/admin/orcamentos': {
       id: '/admin/orcamentos'
       path: '/orcamentos'
@@ -913,6 +932,7 @@ interface AdminRouteRouteChildren {
   AdminCuponsRoute: typeof AdminCuponsRoute
   AdminFinanceiroRoute: typeof AdminFinanceiroRoute
   AdminInsumosRoute: typeof AdminInsumosRoute
+  AdminLinksRoute: typeof AdminLinksRoute
   AdminOrcamentosRoute: typeof AdminOrcamentosRouteWithChildren
   AdminPedidosRoute: typeof AdminPedidosRouteWithChildren
   AdminProdutosRoute: typeof AdminProdutosRoute
@@ -927,6 +947,7 @@ const AdminRouteRouteChildren: AdminRouteRouteChildren = {
   AdminCuponsRoute: AdminCuponsRoute,
   AdminFinanceiroRoute: AdminFinanceiroRoute,
   AdminInsumosRoute: AdminInsumosRoute,
+  AdminLinksRoute: AdminLinksRoute,
   AdminOrcamentosRoute: AdminOrcamentosRouteWithChildren,
   AdminPedidosRoute: AdminPedidosRouteWithChildren,
   AdminProdutosRoute: AdminProdutosRoute,
@@ -971,3 +992,13 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
+
+import type { getRouter } from './router.tsx'
+import type { startInstance } from './start.ts'
+declare module '@tanstack/react-start' {
+  interface Register {
+    ssr: true
+    router: Awaited<ReturnType<typeof getRouter>>
+    config: Awaited<ReturnType<typeof startInstance.getOptions>>
+  }
+}
