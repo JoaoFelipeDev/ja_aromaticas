@@ -289,7 +289,7 @@ create policy produtos_admin_delete on storage.objects
   using (bucket_id = 'produtos' and private.is_admin());
 
 insert into public.site_settings (key, value) values
-  ('company', '{"name":"JS Aromas","legalName":"JS Aromas","email":"contato@jsaromas.com.br","whatsapp":"5511999999999","whatsappDisplay":"(11) 99999-9999","instagram":"https://instagram.com/jsaromas","instagramHandle":"@jsaromas","address":"Brasil","cnpj":"Informado na nota fiscal"}'::jsonb),
+  ('company', '{"name":"JS Aromas","legalName":"JS Aromas","email":"contato@jsaromas.com.br","whatsapp":"5511999999999","whatsappDisplay":"(11) 99999-9999","instagram":"https://instagram.com/_js_aromas_","instagramHandle":"@_js_aromas_","address":"Brasil","cnpj":"Informado na nota fiscal"}'::jsonb),
   ('announcement', '"Frete grátis acima de R$ 299 • Parcele em até 6x"'::jsonb),
   ('free_shipping_from', '299'::jsonb),
   ('mp_fee_percent', '4'::jsonb),
@@ -305,7 +305,7 @@ insert into public.site_content (id, title, description, body) values
   ('trocas', 'Trocas e devoluções', 'Direito de arrependimento em 7 dias, nos termos do CDC.', '["Você pode desistir da compra em até 7 dias corridos após o recebimento, pelo Código de Defesa do Consumidor.","O produto deve estar sem uso, com a embalagem original. Velas acesas não são aceitas por higiene, salvo defeito.","Para abrir um chamado, escreva para contato@jsaromas.com.br."]'),
   ('prazos', 'Prazos de entrega', 'Frete por UF, grátis acima de R$ 299, pós-pagamento.', '["O prazo começa a contar após a confirmação do pagamento e a separação do pedido.","Sul e Sudeste: em geral 3 a 10 dias úteis. Demais regiões: 6 a 18 dias úteis.","Frete grátis para pedidos a partir de R$ 299."]'),
   ('cuidados', 'Cuidados com a vela', 'Como acender e cuidar da sua vela JS Aromas.', '["Na primeira queima, deixe a superfície derreter até as bordas (cerca de 2 horas).","Apara o pavio a 5 mm antes de cada uso. Não deixe a vela sozinha nem ao alcance de crianças.","Apague com um apagador ou tampando o vidro — evite soprar para reduzir fuligem."]'),
-  ('contato', 'Contato', 'Fale com a JS Aromas.', '["E-mail: contato@jsaromas.com.br","WhatsApp: (11) 99999-9999","Instagram: @jsaromas","CNPJ: Informado na nota fiscal"]'),
+  ('contato', 'Contato', 'Fale com a JS Aromas.', '["E-mail: contato@jsaromas.com.br","WhatsApp: (11) 99999-9999","Instagram: @_js_aromas_","CNPJ: Informado na nota fiscal"]'),
   ('benefits', 'Benefícios', '', '[{"title":"Feito à mão","text":"Cada vela é vertida artesanalmente em pequenos lotes.","icon":"Hand"},{"title":"Cera vegetal","text":"Cera de soja 100% natural, queima limpa e sem fuligem.","icon":"Leaf"},{"title":"Pavio de algodão","text":"Chama estável, livre de chumbo e metais.","icon":"Flame"},{"title":"Longa duração","text":"Até 40 horas de queima perfumando seu lar.","icon":"Hourglass"}]'),
   ('kits', 'Kits presente', 'Presentes que ficam na memória', '["Caixas rígidas com acabamento dourado, cartão escrito à mão e embalagem perfumada."]')
 on conflict (id) do nothing;

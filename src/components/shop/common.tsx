@@ -72,7 +72,7 @@ export function InstagramFeed({ rounded = "" }: { rounded?: string }) {
   return (
     <div>
       <div className="mb-8 text-center">
-        <p className="eyebrow">@jsaromas</p>
+        <p className="eyebrow">{company.instagramHandle}</p>
         <h2 className="mt-2 text-4xl">Siga nosso ritual</h2>
       </div>
       <div className="grid grid-cols-3 gap-2 md:grid-cols-6">

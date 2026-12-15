@@ -18,7 +18,7 @@ describe("links page config", () => {
   it("valida destinos internos e externos", () => {
     expect(isValidLinksHref("/sobre")).toBe(true);
     expect(isValidLinksHref("//evil")).toBe(false);
-    expect(isValidLinksHref("https://instagram.com/jsaromas")).toBe(true);
+    expect(isValidLinksHref("https://instagram.com/_js_aromas_")).toBe(true);
     expect(isValidLinksHref(LINKS_WHATSAPP)).toBe(true);
     expect(isValidLinksHref("ftp://x")).toBe(false);
   });
@@ -27,21 +27,21 @@ describe("links page config", () => {
     expect(
       resolveLinksHref(LINKS_WHATSAPP, {
         whatsapp: "5511999999999",
-        instagram: "https://instagram.com/jsaromas",
+        instagram: "https://instagram.com/_js_aromas_",
       }),
     ).toBe("https://wa.me/5511999999999");
     expect(
       resolveLinksHref(LINKS_WHATSAPP, {
         whatsapp: "54996663727",
-        instagram: "https://instagram.com/jsaromas",
+        instagram: "https://instagram.com/_js_aromas_",
       }),
     ).toBe("https://wa.me/5554996663727");
     expect(
       resolveLinksHref(LINKS_INSTAGRAM, {
         whatsapp: "5511999999999",
-        instagram: "https://instagram.com/jsaromas",
+        instagram: "https://instagram.com/_js_aromas_",
       }),
-    ).toBe("https://instagram.com/jsaromas");
+    ).toBe("https://instagram.com/_js_aromas_");
   });
 
   it("bloqueia salvar com destino inválido", () => {
