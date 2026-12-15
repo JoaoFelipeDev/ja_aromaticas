@@ -7,11 +7,18 @@
 @theme inline {
   --font-serif: "Cormorant Garamond", "Playfair Display", Georgia, serif;
   --font-sans: "Jost", system-ui, sans-serif;
+  --font-js-links: "Inter", system-ui, sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
   --radius-2xl: calc(var(--radius) + 8px);
+  --color-js-bg: var(--js-bg);
+  --color-js-surface: var(--js-surface);
+  --color-js-text: var(--js-text);
+  --color-js-slogan: var(--js-slogan);
+  --color-js-seal: var(--js-seal);
+  --color-js-seal-icon: var(--js-seal-icon);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
@@ -74,6 +81,19 @@
   --gradient-hero: linear-gradient(180deg, var(--nude), var(--ivory));
   --shadow-soft: 0 18px 40px -20px color-mix(in oklab, var(--cafe) 35%, transparent);
   --shadow-glow: 0 14px 40px -12px color-mix(in oklab, var(--gold) 55%, transparent);
+
+  /* Tokens da página de links (não alteram a boutique) */
+  --js-bg: #eee1d1;
+  --js-surface: #e9d9c9;
+  --js-text: #38290b;
+  --js-slogan: #84662b;
+  --js-seal: #7c6a47;
+  --js-seal-icon: #6e5525;
+  --js-border-gold: linear-gradient(90deg, #b06c1b 0%, #d5ac51 25%, #fbec87 50%, #b06c1b 100%);
+  --js-divider-gold: linear-gradient(90deg, #b38834, #cda851);
+  --js-shadow: 0 4px 4px rgba(0, 0, 0, 0.25);
+  --js-radius-card: 8px;
+  --js-radius-image: 6px;
 }
 
 @layer base {
@@ -121,6 +141,36 @@
 @utility gold-line {
   height: 1px;
   background: linear-gradient(90deg, transparent, var(--gold), transparent);
+}
+
+/* Acabamento da página /links — borda dourada em degradê + superfície sólida */
+@utility js-link-tile {
+  border: 1px solid transparent;
+  border-radius: var(--js-radius-card);
+  box-shadow: var(--js-shadow);
+  background:
+    linear-gradient(var(--js-surface), var(--js-surface)) padding-box,
+    var(--js-border-gold) border-box;
+  color: var(--js-text);
+  font-family: var(--font-js-links);
+  font-size: 12px;
+  font-weight: 400;
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.15s ease, box-shadow 0.15s ease;
+  &:hover {
+    filter: brightness(0.97);
+    transform: translateY(-1px);
+    box-shadow: 0 5px 6px rgba(0, 0, 0, 0.28);
+  }
+  &:active {
+    filter: brightness(0.94);
+    transform: translateY(0);
+    box-shadow: var(--js-shadow);
+  }
+  &:focus-visible {
+    outline: 2px solid var(--js-seal-icon);
+    outline-offset: 3px;
+  }
 }
 
 @utility bg-gradient-hero { background-image: var(--gradient-hero); }

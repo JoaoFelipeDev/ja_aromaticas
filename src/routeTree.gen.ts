@@ -19,6 +19,7 @@ import { Route as ContatoRouteImport } from './routes/contato'
 import { Route as CuidadosRouteImport } from './routes/cuidados'
 import { Route as EntrarRouteImport } from './routes/entrar'
 import { Route as EsqueciRouteImport } from './routes/esqueci'
+import { Route as LinksRouteImport } from './routes/links'
 import { Route as Modelo1RouteImport } from './routes/modelo1'
 import { Route as Modelo2RouteImport } from './routes/modelo2'
 import { Route as Modelo3RouteImport } from './routes/modelo3'
@@ -100,6 +101,11 @@ const EntrarRoute = EntrarRouteImport.update({
 const EsqueciRoute = EsqueciRouteImport.update({
   id: '/esqueci',
   path: '/esqueci',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LinksRoute = LinksRouteImport.update({
+  id: '/links',
+  path: '/links',
   getParentRoute: () => rootRouteImport,
 } as any)
 const Modelo1Route = Modelo1RouteImport.update({
@@ -274,6 +280,7 @@ export interface FileRoutesByFullPath {
   '/cuidados': typeof CuidadosRoute
   '/entrar': typeof EntrarRoute
   '/esqueci': typeof EsqueciRoute
+  '/links': typeof LinksRoute
   '/modelo1': typeof Modelo1Route
   '/modelo2': typeof Modelo2Route
   '/modelo3': typeof Modelo3Route
@@ -317,6 +324,7 @@ export interface FileRoutesByTo {
   '/cuidados': typeof CuidadosRoute
   '/entrar': typeof EntrarRoute
   '/esqueci': typeof EsqueciRoute
+  '/links': typeof LinksRoute
   '/modelo1': typeof Modelo1Route
   '/modelo2': typeof Modelo2Route
   '/modelo3': typeof Modelo3Route
@@ -362,6 +370,7 @@ export interface FileRoutesById {
   '/cuidados': typeof CuidadosRoute
   '/entrar': typeof EntrarRoute
   '/esqueci': typeof EsqueciRoute
+  '/links': typeof LinksRoute
   '/modelo1': typeof Modelo1Route
   '/modelo2': typeof Modelo2Route
   '/modelo3': typeof Modelo3Route
@@ -408,6 +417,7 @@ export interface FileRouteTypes {
     | '/cuidados'
     | '/entrar'
     | '/esqueci'
+    | '/links'
     | '/modelo1'
     | '/modelo2'
     | '/modelo3'
@@ -451,6 +461,7 @@ export interface FileRouteTypes {
     | '/cuidados'
     | '/entrar'
     | '/esqueci'
+    | '/links'
     | '/modelo1'
     | '/modelo2'
     | '/modelo3'
@@ -495,6 +506,7 @@ export interface FileRouteTypes {
     | '/cuidados'
     | '/entrar'
     | '/esqueci'
+    | '/links'
     | '/modelo1'
     | '/modelo2'
     | '/modelo3'
@@ -540,6 +552,7 @@ export interface RootRouteChildren {
   CuidadosRoute: typeof CuidadosRoute
   EntrarRoute: typeof EntrarRoute
   EsqueciRoute: typeof EsqueciRoute
+  LinksRoute: typeof LinksRoute
   Modelo1Route: typeof Modelo1Route
   Modelo2Route: typeof Modelo2Route
   Modelo3Route: typeof Modelo3Route
@@ -630,6 +643,13 @@ declare module '@tanstack/react-router' {
       path: '/esqueci'
       fullPath: '/esqueci'
       preLoaderRoute: typeof EsqueciRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/links': {
+      id: '/links'
+      path: '/links'
+      fullPath: '/links'
+      preLoaderRoute: typeof LinksRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/modelo1': {
@@ -928,6 +948,7 @@ const rootRouteChildren: RootRouteChildren = {
   CuidadosRoute: CuidadosRoute,
   EntrarRoute: EntrarRoute,
   EsqueciRoute: EsqueciRoute,
+  LinksRoute: LinksRoute,
   Modelo1Route: Modelo1Route,
   Modelo2Route: Modelo2Route,
   Modelo3Route: Modelo3Route,
