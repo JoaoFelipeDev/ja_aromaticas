@@ -147,7 +147,7 @@ function LinksPage() {
               aria-hidden
             />
             <p className="text-[12px] font-normal leading-snug text-js-seal">
-              Parcelamos em até 12x
+              Parcelamos em até 6x
             </p>
           </li>
           <li className="flex max-w-[140px] flex-col items-center gap-2 text-center">
