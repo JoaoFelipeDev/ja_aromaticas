@@ -9,7 +9,13 @@ import {
   quoteWhatsAppUrl,
   usableQuoteItems,
 } from "@/lib/admin/quote";
-import { formatCnpj, formatCpfCnpj, toWhatsAppPhone } from "@/lib/brazil";
+import {
+  formatCnpj,
+  formatCpfCnpj,
+  formatWhatsAppDisplay,
+  toWhatsAppPhone,
+  whatsAppMeUrl,
+} from "@/lib/brazil";
 
 describe("orçamento", () => {
   it("soma itens, desconta e soma o frete", () => {
@@ -74,7 +80,12 @@ describe("whatsapp do orçamento", () => {
   it("acrescenta o DDI 55 quando o número tem DDD", () => {
     expect(toWhatsAppPhone("(11) 99999-9999")).toBe("5511999999999");
     expect(toWhatsAppPhone("5511999999999")).toBe("5511999999999");
+    expect(toWhatsAppPhone("54996663727")).toBe("5554996663727");
+    expect(toWhatsAppPhone("5554996663727")).toBe("5554996663727");
     expect(toWhatsAppPhone("9999")).toBeNull();
+    expect(whatsAppMeUrl("54996663727")).toBe("https://wa.me/5554996663727");
+    expect(formatWhatsAppDisplay("54996663727")).toBe("(54) 99666-3727");
+    expect(formatWhatsAppDisplay("5554996663727")).toBe("(54) 99666-3727");
   });
 
   it("monta a mensagem curta e o nome do PDF", () => {

@@ -345,7 +345,7 @@ function Home() {
       <section className="mx-auto max-w-7xl px-6 pb-20">
         <InstagramFeed rounded="rounded-md" />
       </section>
-      <Footer className="border-t border-gold/40 bg-gradient-hero" />
+      <Footer className="border-t border-gold/40 bg-gradient-hero" company={storefront.company} />
     </div>
   );
 }

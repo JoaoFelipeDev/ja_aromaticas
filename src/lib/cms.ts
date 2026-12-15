@@ -3,6 +3,7 @@ import { benefits as fallbackBenefits, testimonials as fallbackTestimonials } fr
 import { pages } from "@/lib/content-pages";
 import { parseCampaigns, type CampaignSlide } from "@/lib/campaigns";
 import { defaultLinksPage, parseLinksPage, type LinksPageConfig } from "@/lib/links-page";
+import { formatWhatsAppDisplay, toWhatsAppPhone } from "@/lib/brazil";
 import { company as fallbackCompany } from "@/lib/site";
 import { FREE_SHIPPING_FROM } from "@/lib/shipping";
 import type { CompanySettings, SiteContent, Testimonial } from "@/lib/admin/types";
@@ -96,12 +97,14 @@ async function loadSettings() {
   const benefitsRaw = contentMap.get("benefits")?.body;
   const kitsRaw = contentMap.get("kits");
 
+  const whatsappRaw = asString(companyRaw["whatsapp"], fallbackCompany.whatsapp);
+  const whatsapp = toWhatsAppPhone(whatsappRaw) ?? whatsappRaw;
   const company: CompanySettings = {
     name: asString(companyRaw["name"], fallbackCompany.name),
     legalName: asString(companyRaw["legalName"], fallbackCompany.legalName),
     email: asString(companyRaw["email"], fallbackCompany.email),
-    whatsapp: asString(companyRaw["whatsapp"], fallbackCompany.whatsapp),
-    whatsappDisplay: asString(companyRaw["whatsappDisplay"], fallbackCompany.whatsappDisplay),
+    whatsapp,
+    whatsappDisplay: formatWhatsAppDisplay(whatsapp),
     instagram: asString(companyRaw["instagram"], fallbackCompany.instagram),
     instagramHandle: asString(companyRaw["instagramHandle"], fallbackCompany.instagramHandle),
     address: asString(companyRaw["address"], fallbackCompany.address),

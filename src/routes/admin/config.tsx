@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState } from "react";
 import { AdminShell, Field, FileButton, MoneyInput, fieldClass } from "@/components/admin/ui";
 import { loadAdminConfig, saveAdminConfig, testMelhorEnvio } from "@/lib/admin/api";
+import { formatWhatsAppDisplay, toWhatsAppPhone } from "@/lib/brazil";
 import { CAMPAIGN_LINKS, emptyCampaign, type CampaignSlide } from "@/lib/campaigns";
 import { productImageUrl } from "@/lib/catalog";
 import { getBrowserSupabase } from "@/lib/supabase/browser";
@@ -114,16 +115,18 @@ function Config() {
           <Field label="WhatsApp">
             <input
               className={fieldClass}
+              inputMode="tel"
+              placeholder="54 99666-3727 ou 55…"
               value={company.whatsapp}
               onChange={(event) => setCompany({ ...company, whatsapp: event.target.value })}
             />
-          </Field>
-          <Field label="WhatsApp (exibição)">
-            <input
-              className={fieldClass}
-              value={company.whatsappDisplay}
-              onChange={(event) => setCompany({ ...company, whatsappDisplay: event.target.value })}
-            />
+            <p className="mt-1 text-xs text-muted-foreground">
+              DDD + número, com ou sem 55. Gravamos só dígitos com DDI. Exibição no site:{" "}
+              {(() => {
+                const ok = toWhatsAppPhone(company.whatsapp);
+                return ok ? formatWhatsAppDisplay(ok) : "número incompleto ou inválido";
+              })()}
+            </p>
           </Field>
           <Field label="Instagram">
             <input

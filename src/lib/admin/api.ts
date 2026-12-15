@@ -33,7 +33,12 @@ import {
 import { sendOrderReceived, sendQuoteSent } from "@/lib/email";
 import { createCheckoutPreference } from "@/lib/mercadopago";
 import { notifyOrderUpdated } from "@/lib/orders";
-import { digitsOnly, isValidEmail, toWhatsAppPhone } from "@/lib/brazil";
+import {
+  digitsOnly,
+  formatWhatsAppDisplay,
+  isValidEmail,
+  toWhatsAppPhone,
+} from "@/lib/brazil";
 import { parseCampaigns, type CampaignSlide } from "@/lib/campaigns";
 import {
   parseLinksPage,
@@ -745,8 +750,15 @@ export const loadAdminConfig = createServerFn({ method: "GET" }).handler(async (
   if (error) throw new Error(error.message);
   const map = new Map((settings ?? []).map((row) => [row.key as string, row.value]));
   const companyRaw = (map.get("company") ?? {}) as Partial<CompanySettings>;
+  const companyMerged = { ...fallbackCompany, ...companyRaw };
+  const whatsapp =
+    toWhatsAppPhone(companyMerged.whatsapp) ?? companyMerged.whatsapp;
   return {
-    company: { ...fallbackCompany, ...companyRaw },
+    company: {
+      ...companyMerged,
+      whatsapp,
+      whatsappDisplay: formatWhatsAppDisplay(whatsapp),
+    },
     announcement:
       typeof map.get("announcement") === "string"
         ? (map.get("announcement") as string)
@@ -829,8 +841,20 @@ export const saveAdminConfig = createServerFn({ method: "POST" })
   )
   .handler(async ({ data }) => {
     const { supabase } = await requireAdmin();
+    const whatsapp = toWhatsAppPhone(data.company.whatsapp);
+    if (!whatsapp) {
+      throw new Error(
+        "WhatsApp inválido. Use DDD + número (10 ou 11 dígitos) ou com DDI 55 (12 ou 13 dígitos).",
+      );
+    }
+    const company = {
+      ...data.company,
+      whatsapp,
+      // Derivado do número salvo — evita telefone de exibição desatualizado.
+      whatsappDisplay: formatWhatsAppDisplay(whatsapp),
+    };
     const { error } = await supabase.from("site_settings").upsert([
-      { key: "company", value: data.company },
+      { key: "company", value: company },
       { key: "announcement", value: data.announcement },
       { key: "free_shipping_from", value: data.freeShippingFrom },
       { key: "mp_fee_percent", value: data.mpFeePercent },

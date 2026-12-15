@@ -1,5 +1,7 @@
 /** Configuração da página pública /links — persistida em site_settings.links_page */
 
+import { whatsAppMeUrl } from "@/lib/brazil";
+
 export const LINKS_WHATSAPP = "__whatsapp__";
 export const LINKS_INSTAGRAM = "__instagram__";
 
@@ -144,7 +146,7 @@ export function resolveLinksHref(
   company: { whatsapp: string; instagram: string },
 ): string {
   const value = href.trim() || "/";
-  if (value === LINKS_WHATSAPP) return `https://wa.me/${company.whatsapp}`;
+  if (value === LINKS_WHATSAPP) return whatsAppMeUrl(company.whatsapp) ?? "/";
   if (value === LINKS_INSTAGRAM) return company.instagram;
   if (isValidLinksHref(value)) return value;
   return "/";

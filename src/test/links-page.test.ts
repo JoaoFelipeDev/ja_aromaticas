@@ -31,6 +31,12 @@ describe("links page config", () => {
       }),
     ).toBe("https://wa.me/5511999999999");
     expect(
+      resolveLinksHref(LINKS_WHATSAPP, {
+        whatsapp: "54996663727",
+        instagram: "https://instagram.com/jsaromas",
+      }),
+    ).toBe("https://wa.me/5554996663727");
+    expect(
       resolveLinksHref(LINKS_INSTAGRAM, {
         whatsapp: "5511999999999",
         instagram: "https://instagram.com/jsaromas",

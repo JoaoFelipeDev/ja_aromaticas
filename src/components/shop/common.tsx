@@ -4,6 +4,7 @@ import * as Icons from "lucide-react";
 import { ArrowLeft, Instagram, Facebook, Youtube, Search, ShoppingBag, User } from "lucide-react";
 import logo from "@/assets/logo.png";
 import { instagram } from "@/data/mock";
+import { formatWhatsAppDisplay, whatsAppMeUrl } from "@/lib/brazil";
 import { useAuth } from "./auth";
 import { useCart } from "./cart";
 import { useSite } from "./site";
@@ -191,8 +192,18 @@ export function CookieNotice() {
   );
 }
 
-export function Footer({ className = "bg-nude/60" }: { className?: string }) {
-  const { company } = useSite();
+export function Footer({
+  className = "bg-nude/60",
+  company: companyProp,
+}: {
+  className?: string;
+  /** Preferir o company do loader SSR (evita placeholder do SiteProvider). */
+  company?: import("@/lib/admin/types").CompanySettings;
+}) {
+  const site = useSite();
+  const company = companyProp ?? site.company;
+  const whatsappHref = whatsAppMeUrl(company.whatsapp) ?? `https://wa.me/${company.whatsapp}`;
+  const whatsappLabel = formatWhatsAppDisplay(company.whatsapp);
   return (
     <footer className={`${className} pt-16 pb-24 md:pb-10`}>
       <div className="mx-auto grid max-w-7xl gap-12 px-6 md:grid-cols-5">
@@ -206,7 +217,9 @@ export function Footer({ className = "bg-nude/60" }: { className?: string }) {
             {company.address}<br />
             <a className="hover:text-gold-deep" href={`mailto:${company.email}`}>{company.email}</a>
             {" · "}
-            <a className="hover:text-gold-deep" href={`https://wa.me/${company.whatsapp}`}>{company.whatsappDisplay}</a>
+            <a className="hover:text-gold-deep" href={whatsappHref}>
+              {whatsappLabel}
+            </a>
           </p>
           <div className="mt-6 flex gap-4 text-gold-deep">
             <a href={company.instagram} aria-label="Instagram" target="_blank" rel="noreferrer"><Instagram className="h-5 w-5" strokeWidth={1.3} /></a>

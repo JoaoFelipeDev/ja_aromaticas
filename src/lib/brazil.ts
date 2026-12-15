@@ -50,6 +50,19 @@ export function toWhatsAppPhone(value: string) {
   return null;
 }
 
+/** Link wa.me a partir do número da loja (com ou sem DDI). */
+export function whatsAppMeUrl(value: string) {
+  const phone = toWhatsAppPhone(value);
+  return phone ? `https://wa.me/${phone}` : null;
+}
+
+/** Exibição (DDD) + número a partir do WhatsApp salvo — sem campo paralelo. */
+export function formatWhatsAppDisplay(value: string) {
+  const phone = toWhatsAppPhone(value);
+  if (!phone) return formatPhone(digitsOnly(value));
+  return formatPhone(phone.slice(2));
+}
+
 function cpfCheckDigit(base: string, factor: number) {
   let total = 0;
   for (const char of base) {
